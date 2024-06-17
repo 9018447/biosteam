@@ -39,7 +39,7 @@ def create_system_lactic_acid_purification(alg='sequential modular'):
             kf = 2.59e4 * exp(-5.340e4 / (R * T))
             kr = 3.80e3 * exp(-5.224e4 / (R * T))
             H2O, LA, BuLA, BuOH = stream.mol / stream.F_mol
-            return self.stoichiometry * 3600 * (kf * LA * BuOH - kr * BuLA * H2O) # kmol / kg-catalyst / hr
+            return 3600 * (kf * LA * BuOH - kr * BuLA * H2O) # kmol / kg-catalyst / hr
     
     with bst.System(algorithm=alg) as sys:
         feed = bst.Stream(
@@ -47,27 +47,30 @@ def create_system_lactic_acid_purification(alg='sequential modular'):
             LacticAcid=4.174,
             Water=5.470,
         )
-        makeup_butanol = bst.Stream('makeup_butanol')
+        feed.vle(V=0.5, P=101325)
+        makeup_butanol = bst.Stream('makeup_butanol', Butanol=1)
+        makeup_butanol.T = makeup_butanol.bubble_point_at_P().T
         recycle_butanol = bst.Stream('recycle_butanol')
         esterification_reflux = bst.Stream('esterification_reflux')
         esterification = bst.MESHDistillation(
             'esterification',
             ins=(feed, makeup_butanol, recycle_butanol, esterification_reflux), 
             outs=('empty', 'bottoms', 'esterification_distillate'),
-            N_stages=17,
-            feed_stages=(1, 16, 16, 0),
+            N_stages=6,
+            feed_stages=(3, 3, 3, 0),
             stage_specifications={
-                16: ('Boilup', 1),
+                5: ('Boilup', 1),
                 0: ('Boilup', 0),
             },
             liquid_side_draws={
-                0: 1.0,
+                0: 1,
             },
             stage_reactions={
                 i: Esterification('LacticAcid + Butanol -> Water + ButylLactate', reactant='LacticAcid')
-                for i in range(1, 17)
+                for i in range(1, 5)
             },
-            maxiter=200,
+            maxiter=10,
+            # LHK=('LacticAcid', 'Butanol'),
             LHK=('Butanol', 'ButylLactate'),
             P=0.3 * 101325,
         )
@@ -75,7 +78,20 @@ def create_system_lactic_acid_purification(alg='sequential modular'):
         def adjust_flow():
             target = 5.85
             makeup_butanol.imol['Butanol'] = max(target - recycle_butanol.imol['Butanol'], 0)
-            
+        
+        esterification.simulate()
+        for i in esterification.stages: print(i.Hnet) 
+        esterification.show()
+        breakpoint()
+        # esterification.simulate()
+        # for i in esterification.stages: print(i.Hnet) 
+        # esterification.stage_reactions={
+        #         i: Esterification('LacticAcid + Butanol -> Water + ButylLactate', reactant='LacticAcid')
+        #         for i in range(1, 17)
+        #     }
+        # esterification.LHK=('Butanol', 'ButylLactate')
+        # breakpoint()
+        # esterification.simulate()
         esterification_settler = bst.StageEquilibrium(
             'esterification_settler',
             ins=(esterification-2), 
