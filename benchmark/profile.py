@@ -236,21 +236,21 @@ def register(name, title, time, tickmarks, label):
     system_tickmarks[name] = tickmarks
     system_labels[name] = label
 
-register(
-    'acetic_acid_reactive_purification', 'Acetic acid reactive purification',
-    10, [2, 4, 6, 8, 10], 'AA\nr. sep.'
-)
+# register(
+#     'acetic_acid_reactive_purification', 'Acetic acid reactive purification',
+#     10, [2, 4, 6, 8, 10], 'AA\nr. sep.'
+# )
 register(
     'acetic_acid_simple', 'Subsystem',
     40, [0, 6, 12, 18, 24], 'AcOH sep.\nsubsystem'
 )
 register(
     'acetic_acid_complex_decoupled', 'Shortcut system',
-    8, [0, 2, 4, 6, 8], 'AcOH sep.\nshortcut',
+    10, [0, 2, 4, 6, 8, 10], 'AcOH sep.\nshortcut',
 )
 register(
     'acetic_acid_complex', 'Rigorous system',
-    400, [0, 60, 120, 180, 240, 300], 'AcOH sep.\nrigorous'
+    500, [0, 100, 200, 300, 400, 500], 'AcOH sep.\nrigorous'
 )
 register(
     'alcohol_narrow_flash', 'Alcohol flash narrow',
@@ -269,10 +269,6 @@ register(
     0.25, [0.05, 0.1, 0.15, 0.20, 0.25], 'EtOH\nsep.',
 )
 register(
-    'haber_bosch_process', 'Haber-Bosch process',
-    10, [2, 4, 6, 8, 10], 'HB\nprocess.'
-)
-register(
     'hydrocarbon_narrow_flash', 'Hydrocarbon flash narrow',
     0.05, [0.01, 0.02, 0.03, 0.04, 0.05], 'Alkane\nflash\nnarrow'
 )
@@ -280,44 +276,58 @@ register(
     'hydrocarbon_wide_flash', 'Hydrocarbon flash wide',
     0.1, [0.02, 0.04, 0.06, 0.08, 0.10], 'Alkane\nflash\nwide'
 )
+# register(
+#     'lactic_acid_purification', 'Lactic acid purification',
+#     10, [2, 4, 6, 8, 10], 'LA\nsep.'
+# )
 register(
-    'lactic_acid_purification', 'Lactic acid purification',
-    10, [2, 4, 6, 8, 10], 'LA\nsep.'
+    'haber_bosch_process', 'Haber-Bosch',
+    0.05, [0.01, 0.02, 0.03, 0.04, 0.05], 'HB',
 )
+
 # %% Testing
 
-def test_convergence(systems=None):
+def test_convergence(systems=None, alg=None, maxiter=None):
+    if maxiter is None: maxiter = 100
     if systems is None: systems = list(all_systems)
+    elif isinstance(systems, str): systems = [systems]
+    outs = []
     with catch_warnings():
         filterwarnings('ignore')
         time = bst.TicToc()
         for sys in systems:
             f_sys = all_systems[sys]
-            bst.F.set_flowsheet('SM')
-            sm = f_sys('sequential modular')
-            sm.flatten()
-            sm.set_tolerance(rmol=1e-5, mol=1e-5, subsystems=True, method='fixed-point', maxiter=500)
-            time.tic()
-            sm.simulate()
+            new = []
             print(sys)
-            print('- Sequential modular', time.toc())
-            bst.F.set_flowsheet('PO')
-            po = f_sys('phenomena oriented')
-            po.flatten()
-            po.set_tolerance(rmol=1e-5, mol=1e-5, subsystems=True, method='fixed-point', maxiter=500)
-            time.tic()
-            po.simulate()
-            print('- Phenomena oriented', time.toc())
-            for s_sm, s_dp in zip(sm.streams, po.streams):
-                actual = s_sm.mol
-                value = s_dp.mol
-                try:
-                    assert_allclose(actual, value, rtol=0.01, atol=0.01)
-                except:
-                    if s_sm.source:
-                        print(f'- Multiple steady stages for {s_sm}, {s_sm.source}-{s_sm.source.outs.index(s_sm)}: sm-{actual} po-{value}')
-                    else:
-                        print(f'- Multiple steady stages for {s_sm}, {s_sm.sink.ins.index(s_sm)}-{s_sm.sink}: sm-{actual} po-{value}')
+            if alg is None or alg == 'sm': 
+                bst.F.set_flowsheet('SM')
+                sm = f_sys('sequential modular')
+                sm.set_tolerance(rmol=1e-5, mol=1e-5, subsystems=True, method='fixed-point', maxiter=maxiter)
+                time.tic()
+                sm.simulate()
+                print('- Sequential modular', time.toc())
+                new.append(sm)
+            if alg is None or alg == 'po': 
+                bst.F.set_flowsheet('PO')
+                po = f_sys('phenomena oriented')
+                po.set_tolerance(rmol=1e-5, mol=1e-5, subsystems=True, method='fixed-point', maxiter=maxiter)
+                time.tic()
+                po.simulate()
+                print('- Phenomena oriented', time.toc())
+                new.append(po)
+            outs.append(new)
+            if alg is None:
+                for s_sm, s_dp in zip(sm.streams, po.streams):
+                    actual = s_sm.mol
+                    value = s_dp.mol
+                    try:
+                        assert_allclose(actual, value, rtol=0.01, atol=0.01)
+                    except:
+                        if s_sm.source:
+                            print(f'- Multiple steady stages for {s_sm}, {s_sm.source}-{s_sm.source.outs.index(s_sm)}: sm-{actual} po-{value}')
+                        else:
+                            print(f'- Multiple steady stages for {s_sm}, {s_sm.sink.ins.index(s_sm)}-{s_sm.sink}: sm-{actual} po-{value}')
+    return outs
 
 # %% Profiling and benchmarking utilities
 
@@ -336,6 +346,27 @@ def benchmark(profile, steady_state_error=None):
     time = profile['Time']
     error = np.log10(10 ** profile['Component flow rate error'] + 10 ** profile['Temperature error'])
     return interpolate.interp1d(error, time, bounds_error=False)(steady_state_error)
+        
+class Convergence:
+    
+    def __init__(self, system, file):
+        try:
+            with open(file, 'rb') as f: 
+                *results, benchmark = pickle.load(f)
+        except: 
+            try: system.simulate()
+            except: pass
+            for i in range(100): system.run()
+            system.flowsheet.clear()
+            streams, adiabatic_stages, all_stages = streams_and_stages(system)
+            flows = np.array(sum([i._imol._parent.data.rows for i in streams], []))
+            Ts = np.array([i.T for i in streams])
+            results = flows, Ts
+            cfe, te = zip(*[i._simulation_error() for i in all_stages])
+            benchmark = sum(cfe) + sum(te)
+            with open(file, 'wb') as f: pickle.dump((*results, benchmark), f)
+        self.results = results
+        self.benchmark = benchmark
         
 
 class Tracker:
@@ -371,172 +402,202 @@ class Tracker:
         else:
             file_name = f"{self.name}_steady_state"
         file = os.path.join(simulations_folder, file_name)
-        if load:
-            try:
-                with open(file, 'rb') as f: return pickle.load(f)
-            except: pass
-        sys = all_systems[self.name]('phenomena-oriented', **self.kwargs)
-        sys.flatten()
-        try: sys.simulate()
-        except: pass
-        for i in range(100): sys.run()
-        sys.flowsheet.clear()
-        try: sys.simulate()
-        except: pass
-        p = bst.units.stage.PhasePartition
-        settings = (
-            p.S_relaxation_factor, p.B_relaxation_factor, 
-            p.K_relaxation_factor, p.T_relaxation_factor
-        )
-        p.S_relaxation_factor = 0
-        p.B_relaxation_factor = 0
-        p.K_relaxation_factor = 0
-        p.T_relaxation_factor = 0
-        try:
-            results = self._estimate_steady_state(sys)
-            with open(file, 'wb') as f: pickle.dump(results, f)
-        finally:
-            (p.S_relaxation_factor, p.B_relaxation_factor, 
-             p.K_relaxation_factor, p.T_relaxation_factor) = settings
-        return results
-        
-    def _estimate_steady_state(self, system):
-        po = system
-        streams, adiabatic_stages, all_stages = streams_and_stages(po)
-        flows = np.array([i.mol for i in streams])
-        Ts = np.array([i.T for i in streams])
-        stages = []
-        shortcuts = []
-        for i in po.units:
-            if hasattr(i, 'stages'):
-                stages.extend(i.stages)
-            elif isinstance(i, bst.StageEquilibrium):
-                stages.append(i)
-            elif isinstance(i, bst.Distillation):
-                shortcuts.append(i)
-                i._update_equilibrium_variables()
-            elif not isinstance(i, (bst.Mixer, bst.Separator, bst.SinglePhaseStage)):
-                raise ValueError(f'cannot optimize {i!r}')
-        all_stages = stages + shortcuts
-        N_chemicals = po.units[0].chemicals.size
-        S = np.array([i.B * i.K for i in all_stages])
-        S_full = S
-        S_index = S_index = [
-            i for i, j in enumerate(all_stages)
-            if not (getattr(j, 'B_specification', None) == 0 or getattr(j, 'B_specification', None) == np.inf)
+        po, sm = [
+            Convergence(
+                all_systems[self.name](i, **self.kwargs), file
+            )
+            for i in ('phenomena-oriented', 'sequential-modular')
         ]
-        lle_stages = []
-        vle_stages = []
-        for i in S_index:
-            s = all_stages[i]
-            if not isinstance(s, bst.StageEquilibrium): continue
-            phases = getattr(s, 'phases', None)
-            if phases == ('g', 'l'):
-                vle_stages.append(s)
-            elif phases == ('L', 'l'):
-                lle_stages.append(s)
-        S = S[S_index]
-        N_S_index = len(S_index)
-        lnS = np.log(S).flatten()
-        count = [0]
+        return po.results if po.benchmark < sm.benchmark else sm.results
         
-        energy_error = lambda stage: abs(
-            (sum([i.H for i in stage.outs]) - sum([i.H for i in stage.ins])) / sum([i.C for i in stage.outs])
-        )
+    # def estimate_steady_state(self, load=True): # Uses optimization to estimate steady state
+    #     options = '_'.join(['{i}_{j}' for i, j in self.kwargs.items()])
+    #     if options:
+    #         file_name = f"{self.name}_{options}_steady_state"
+    #     else:
+    #         file_name = f"{self.name}_steady_state"
+    #     file = os.path.join(simulations_folder, file_name)
+    #     if load:
+    #         try:
+    #             with open(file, 'rb') as f: return pickle.load(f)
+    #         except: pass
+    #     sys = all_systems[self.name]('phenomena-oriented', **self.kwargs)
+    #     try: sys.simulate()
+    #     except: pass
+    #     for i in range(100): sys.run()
+    #     sys.flowsheet.clear()
+    #     p = bst.units.stage.PhasePartition
+    #     settings = (
+    #         p.S_relaxation_factor, p.B_relaxation_factor, 
+    #         p.K_relaxation_factor, p.T_relaxation_factor
+    #     )
+    #     p.S_relaxation_factor = 0
+    #     p.B_relaxation_factor = 0
+    #     p.K_relaxation_factor = 0
+    #     p.T_relaxation_factor = 0
+    #     try:
+    #         results = self._estimate_steady_state(sys)
+    #         with open(file, 'wb') as f: pickle.dump(results, f)
+    #     finally:
+    #         (p.S_relaxation_factor, p.B_relaxation_factor, 
+    #          p.K_relaxation_factor, p.T_relaxation_factor) = settings
+    #     return results
+    
+    # def _estimate_steady_state(self, system):
+    #     po = system
+    #     streams, adiabatic_stages, all_stages = streams_and_stages(po)
+    #     flows = np.array(sum([i._imol._parent.data.rows for i in streams], []))
+    #     Ts = np.array([i.T for i in streams])
+    #     stages = []
+    #     shortcuts = []
+    #     for i in po.units:
+    #         if hasattr(i, 'stages'):
+    #             stages.extend(i.stages)
+    #         elif isinstance(i, bst.StageEquilibrium):
+    #             stages.append(i)
+    #         elif isinstance(i, bst.Distillation):
+    #             shortcuts.append(i)
+    #             i._update_equilibrium_variables()
+    #         elif not isinstance(i, (bst.Mixer, bst.Separator, bst.SinglePhaseStage)):
+    #             pass
+            
+    #     def get_S(u): # Shortcut column
+    #         if hasattr(u, '_distillate_recoveries'):
+    #             d = u._distillate_recoveries
+    #             b = (1 - d)
+    #             # mask = b == 0
+    #             # b[mask] = 1
+    #             S = d / b
+    #         else:
+    #             S = u.K * u.B
+    #         # S[mask] = np.inf
+    #         return S
         
-        def B_error(stage):
-            B = getattr(stage, 'B_specification', None)
-            if B is not None:
-                top, bottom = stage.partition.outs
-                return 100 * (top.F_mol / bottom.F_mol - B)
-            else:
-                return 0
+    #     def set_S(u, S):
+    #         u._distillate_recoveries = S / (1 + S)
         
-        def T_equilibrium_error(stage):
-            if len(stage.outs) == 2:
-                top, bottom = stage.outs
-            else:
-                top, bottom = stage.partition.outs
-            return (top.dew_point_at_P().T - bottom.T)
+    #     all_stages = stages + shortcuts
+    #     N_chemicals = po.units[0].chemicals.size
+    #     S = np.array([get_S(i) for i in all_stages])
+    #     S_full = S
+    #     S_index = S_index = [
+    #         i for i, j in enumerate(all_stages)
+    #         if not (getattr(j, 'B_specification', None) == 0 or getattr(j, 'B_specification', None) == np.inf)
+    #     ]
+    #     lle_stages = []
+    #     vle_stages = []
+    #     for i in S_index:
+    #         s = all_stages[i]
+    #         if not isinstance(s, bst.StageEquilibrium): continue
+    #         phases = getattr(s, 'phases', None)
+    #         if phases == ('g', 'l'):
+    #             vle_stages.append(s)
+    #         elif phases == ('L', 'l'):
+    #             lle_stages.append(s)
+    #     S = S[S_index]
+    #     N_S_index = len(S_index)
+    #     lnS = np.log(S).flatten()
+    #     count = [0]
         
-        def lnS_objective(lnS):
-            S_original = np.exp(lnS)
-            S = S_full
-            S[S_index] = S_original.reshape([N_S_index, N_chemicals])
-            for i in S_index:
-                s = all_stages[i]
-                if getattr(s, 'B_specification', None) is not None:
-                    s.K = S[i] / s.B_specification
-                else:
-                    s.B = 1 # Work around S = K * B
-                    s.K = S[i]
-            with po.stage_configuration(aggregated=False) as conf:
-                conf._solve_material_flows(composition_sensitive=False)
-            # breakpoint()
-            for i in vle_stages:
-                partition = i.partition
-                # print('----')
-                # print(i.K * i.B)
-                partition._run_decoupled_KTvle()
-                if i.B_specification is None: partition._run_decoupled_B()
-                # print(i.K * i.B)
-                T = partition.T
-                for i in (partition.outs + i.outs): i.T = T
-            for i in shortcuts:
-                for s in i.outs:
-                    if s.phase == 'l': 
-                        bp = s.bubble_point_at_P()
-                        s.T = bp.T
-                    elif s.phase == 'g': 
-                        dp = s.dew_point_at_P()
-                        s.T = dp.T
-            # Ts = np.array([i.T for i in lle_stages])
-            # for i in range(10):
-            #     Ts_new = np.array([i.T for i in lle_stages])
-            #     with po.stage_configuration(aggregated=False) as conf:
-            #         conf.solve_energy_departures(temperature_only=True)
-            #     for i in lle_stages:
-            #         for j in i.outs: j.T = i.T
-            #     print(np.abs(Ts_new - Ts).sum())   
-            #     if np.abs(Ts_new - Ts).sum() < 1e-9: break
-            #     Ts = Ts_new
-            for i in lle_stages:
-                i.partition._run_lle(update=False)
-            total_energy_error = sum([energy_error(stage) for stage in stages if stage.B_specification is None and stage.T_specification is None])
-            specification_errors = np.array([B_error(all_stages[i]) for i in S_index])
-            # temperature_errors = np.array([T_equilibrium_error(i) for i in vle_stages])
-            for i in shortcuts: i._run()
-            S_new = np.array([(all_stages[i].K * all_stages[i].B) for i in S_index]).flatten()
-            splits_new = S_new / (S_new + 1)
-            splits = S_original / (S_original + 1)
-            diff = (splits_new - splits)
-            total_split_error = (diff * diff).sum()
-            total_specification_error = (specification_errors * specification_errors).sum()
-            # total_temperature_error = (temperature_errors * temperature_errors).sum()
-            total_error = total_split_error + total_energy_error + total_specification_error #+ total_temperature_error
-            err = np.sqrt(total_error)
-            if not count[0] % 100:
-                print(err)
-                print(total_split_error, total_energy_error, total_specification_error)
-                po.show()
-            count[0] += 1
-            return err
-        benchmark = lnS_objective(lnS)
-        result = minimize(
-            lnS_objective, 
-            lnS,
-            tol=0.5, 
-            method='CG',
-            options=dict(maxiter=80),
-        )
-        optimization = lnS_objective(result.x)
-        if benchmark > optimization:
-            streams, adiabatic_stages, all_stages = streams_and_stages(po)
-            flows = np.array([i.mol for i in streams])
-            Ts = np.array([i.T for i in streams])
-            return flows, Ts, optimization
-        else:
-            return flows, Ts, benchmark
+    #     energy_error = lambda stage: abs(
+    #         (sum([i.H for i in stage.outs]) - sum([i.H for i in stage.ins])) / sum([i.C for i in stage.outs])
+    #     )
+        
+    #     def B_error(stage):
+    #         B = getattr(stage, 'B_specification', None)
+    #         if B is not None:
+    #             top, bottom = stage.partition.outs
+    #             return 100 * (top.F_mol / bottom.F_mol - B)
+    #         else:
+    #             return 0
+        
+    #     def T_equilibrium_error(stage):
+    #         if len(stage.outs) == 2:
+    #             top, bottom = stage.outs
+    #         else:
+    #             top, bottom = stage.partition.outs
+    #         return (top.dew_point_at_P().T - bottom.T)
+        
+    #     def lnS_objective(lnS):
+    #         S_original = np.exp(lnS)
+    #         S = S_full
+    #         S[S_index] = S_original.reshape([N_S_index, N_chemicals])
+    #         for i in S_index:
+    #             s = all_stages[i]
+    #             if hasattr(s, '_distillate_recoveries'):
+    #                 set_S(s, S[i])
+    #             elif getattr(s, 'B_specification', None) is not None:
+    #                 s.K = S[i] / s.B_specification
+    #             else:
+    #                 s.B = 1 # Work around S = K * B
+    #                 s.K = S[i]
+    #         with po.stage_configuration(aggregated=False) as conf:
+    #             conf._solve_material_flows(composition_sensitive=False)
+    #         # breakpoint()
+    #         for i in vle_stages:
+    #             partition = i.partition
+    #             # print('----')
+    #             # print(i.K * i.B)
+    #             partition._run_decoupled_KTvle()
+    #             if i.B_specification is None: partition._run_decoupled_B()
+    #             # print(i.K * i.B)
+    #             T = partition.T
+    #             for i in (partition.outs + i.outs): i.T = T
+    #         for i in shortcuts:
+    #             for s in i.outs:
+    #                 if s.phase == 'l': 
+    #                     bp = s.bubble_point_at_P()
+    #                     s.T = bp.T
+    #                 elif s.phase == 'g': 
+    #                     dp = s.dew_point_at_P()
+    #                     s.T = dp.T
+    #         # Ts = np.array([i.T for i in lle_stages])
+    #         # for i in range(10):
+    #         #     Ts_new = np.array([i.T for i in lle_stages])
+    #         #     with po.stage_configuration(aggregated=False) as conf:
+    #         #         conf.solve_energy_departures(temperature_only=True)
+    #         #     for i in lle_stages:
+    #         #         for j in i.outs: j.T = i.T
+    #         #     print(np.abs(Ts_new - Ts).sum())   
+    #         #     if np.abs(Ts_new - Ts).sum() < 1e-9: break
+    #         #     Ts = Ts_new
+    #         for i in lle_stages:
+    #             i.partition._run_lle(update=False)
+    #         total_energy_error = sum([energy_error(stage) for stage in stages if stage.B_specification is None and stage.T_specification is None])
+    #         specification_errors = np.array([B_error(all_stages[i]) for i in S_index])
+    #         # temperature_errors = np.array([T_equilibrium_error(i) for i in vle_stages])
+    #         for i in shortcuts: i._run()
+    #         S_new = np.array([get_S(all_stages[i]) for i in S_index]).flatten()
+    #         splits_new = S_new / (S_new + 1)
+    #         splits = S_original / (S_original + 1)
+    #         diff = (splits_new - splits)
+    #         total_split_error = (diff * diff).sum()
+    #         total_specification_error = (specification_errors * specification_errors).sum()
+    #         # total_temperature_error = (temperature_errors * temperature_errors).sum()
+    #         total_error = total_split_error + total_energy_error + total_specification_error #+ total_temperature_error
+    #         err = np.sqrt(total_error)
+    #         # if not count[0] % 100:
+    #         #     print(err)
+    #         #     print(total_split_error, total_energy_error, total_specification_error)
+    #         #     po.show()
+    #         count[0] += 1
+    #         return err
+    #     benchmark = lnS_objective(lnS)
+    #     result = minimize(
+    #         lnS_objective, 
+    #         lnS,
+    #         tol=0.5, 
+    #         method='CG',
+    #         options=dict(maxiter=80),
+    #     )
+    #     optimization = lnS_objective(result.x)
+    #     if benchmark > optimization:
+    #         streams, adiabatic_stages, all_stages = streams_and_stages(po)
+    #         flows = np.array(sum([i._imol._parent.data.rows for i in streams], []))
+    #         Ts = np.array([i.T for i in streams])
+    #         return flows, Ts, optimization
+    #     else:
+    #         return flows, Ts, benchmark
         
     def profile(self):
         f = self.run
@@ -551,17 +612,17 @@ class Tracker:
         temperature_error = []
         net_time = 0
         temperatures = np.array([i.T for i in streams])
-        flows = np.array([i.mol for i in streams])
+        flows = np.array(sum([i._imol._parent.data.rows for i in streams], []))
         temperature_history = []
         flow_history = []
         record = []
-        steady_state_flows, steady_state_temperatures, _ = self.estimate_steady_state()
+        steady_state_flows, steady_state_temperatures = self.estimate_steady_state()
         while net_time < total_time:
             time.tic()
             f()
             net_time += time.toc()
             new_temperatures = np.array([i.T for i in streams])
-            new_flows = np.array([i.mol for i in streams])
+            new_flows = np.array(sum([i._imol._parent.data.rows for i in streams], []))
             record.append(net_time)
             flow_history.append(new_flows)
             temperature_history.append(new_temperatures)
@@ -648,7 +709,7 @@ def division_mean_std(xdx, ydy):
 
 # %% Benchmark plot
 
-def plot_benchmark(systems=None, exclude=None, N=3, load=True, save=True):
+def plot_benchmark(systems=None, exclude=None, N=1, load=True, save=True):
     if systems is None: systems = list(all_systems)
     if exclude is not None: systems = [i for i in systems if i not in exclude]
     n_systems = len(systems)
@@ -776,14 +837,14 @@ def dct_mean_std(dcts: list[dict], keys: list[str]):
     return {i: (values[i].mean(), values[i].std()) for i in keys}
 
 def plot_profile(
-        systems=None, N=3, load=True, save=True
+        systems=None, N=5, load=True, save=True
     ):
     if systems is None: systems = list(all_systems)
     fs = 12
     bst.set_font(fs)
     keys = (
         'Component flow rate error',
-        # 'Temperature error',
+        'Temperature error',
         # 'Component flow rate',
         # 'Stream temperature',
         # 'Stripping factor',
@@ -792,7 +853,7 @@ def plot_profile(
     )
     units = (
         r'$[\mathrm{mol} \cdot \mathrm{hr}^{\mathrm{-1}}]$',
-        # r'$[\mathrm{K}]$',
+        r'$[\mathrm{K}]$',
         # r'$[\mathrm{mol} \cdot \mathrm{hr}^{\mathrm{-1}}]$',
         # r'$[\mathrm{K}]$',
         # r'$[-]$',
@@ -842,6 +903,8 @@ def plot_profile(
                     with open(file, 'rb') as f: sm = pickle.load(f)
                 except:
                     sm = Tracker(sys, 'sequential modular').profile()
+            else:
+                sm = Tracker(sys, 'sequential modular').profile()
             if save:
                 sm_name = f'sm_{time}_{sys}_profile_{i}.npy'
                 file = os.path.join(simulations_folder, sm_name)
@@ -855,6 +918,8 @@ def plot_profile(
                     with open(file, 'rb') as f: po = pickle.load(f)
                 except:
                     po = Tracker(sys, 'phenomena oriented').profile()
+            else:
+                po = Tracker(sys, 'phenomena oriented').profile()
             if save:
                 po_name = f'po_{time}_{sys}_profile_{i}.npy'
                 file = os.path.join(simulations_folder, po_name)
