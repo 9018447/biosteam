@@ -79,3 +79,5 @@ Thumbs.db
 surfaces
 CoolPropFluids*.json
 .worktrees
+.aider*
+CLAUDE.md
