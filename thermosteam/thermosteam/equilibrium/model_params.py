@@ -58,8 +58,8 @@ _register(ModelParamSpec(
     params=[
         ParamSpec('sigma_profiles', 'COSMO sigma profiles (51-point vectors)',
                   param_type=list, required=False,
-                  source='FastSigma (SMILES) or pyclapeyron built-in database',
-                  example='estimated from SMILES via fast_sigma'),
+                  source='cosmosac_database.json (user-editable)',
+                  example='see add_cosmo_profile() or input_cosmo_profile()'),
     ],
 ))
 

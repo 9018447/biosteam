@@ -49,8 +49,8 @@ _MODEL_MAP = {
     'UNIQUAC': 'UNIQUAC',
     'UNIFAC': 'UNIFAC',
     'DortmundUNIFAC': 'UNIFAC',
-    'COSMOSAC': 'COSMOSAC02',
-    'COSMO-SAC': 'COSMOSAC02',
+    'COSMOSAC': 'COSMOSAC10',
+    'COSMO-SAC': 'COSMOSAC10',
     'VanLaar': 'VanLaar',
     'Margules': 'Margules',
     'FH': 'FH',
@@ -224,25 +224,14 @@ class ClapeyronBackend:
                 f"Available: {list(_MODEL_MAP.keys())}"
             )
 
-        # COSMO-SAC: use FastSigma for sigma profile estimation,
-        # fall back to pyclapeyron's built-in database if FastSigma unavailable
+        # COSMO-SAC: load sigma profiles from user database
         cosmo_models = ('COSMOSAC', 'COSMO-SAC', 'COSMOSAC02', 'COSMOSAC10', 'COSMOSACdsp')
         if self.model_name in cosmo_models:
             components = [_chemical_to_clapeyron_name(c) for c in self.chemicals]
-            # Primary: FastSigma sigma profiles
             from .fast_sigma import estimate_sigma_profiles, write_cosmosac_csv
-            try:
-                profiles = estimate_sigma_profiles(self.chemicals)
-                csv_path = write_cosmosac_csv(profiles)
-                model = model_fn(components, userlocations=[csv_path], **self.model_kwargs)
-                self._model_cache[key] = model
-                return model
-            except Exception:
-                pass
-            # Fallback: pyclapeyron's built-in COSMO-SAC database
-            warn("FastSigma unavailable, falling back to pyclapeyron built-in COSMO-SAC database",
-                 RuntimeWarning, stacklevel=3)
-            model = model_fn(components, **self.model_kwargs)
+            profiles = estimate_sigma_profiles(self.chemicals)
+            csv_path = write_cosmosac_csv(profiles)
+            model = model_fn(components, userlocations=[csv_path], **self.model_kwargs)
             self._model_cache[key] = model
             return model
 

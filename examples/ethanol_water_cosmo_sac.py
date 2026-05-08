@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Ethanol-Water Distillation using COSMO-SAC (via FastSigma + Clapeyron backend).
+Ethanol-Water Distillation using COSMO-SAC (via Clapeyron backend).
 
 This example demonstrates:
-  1. FastSigma sigma-profile estimation for water and ethanol
+  1. COSMO-SAC sigma profiles from user database
   2. COSMO-SAC activity coefficients via Clapeyron.jl backend
   3. VLE calculations and distillation column design
 
 Requirements:
   - pyclapeyron (pip install pyclapeyron)
-  - AMS SCM FastSigma (fast_sigma on PATH)
   - biosteam + thermosteam (editable install from this worktree)
 """
 import thermosteam as tmo
@@ -21,7 +20,7 @@ chemicals.compile()
 
 # === Step 2: Create Thermo with COSMO-SAC default ===
 # Default: COSMO-SAC via Clapeyron backend + ideal gas EOS
-# FastSigma estimates sigma profiles from SMILES
+# Sigma profiles loaded from cosmosac_database.json
 thermo = tmo.Thermo(chemicals)
 print("Thermodynamic property package:")
 thermo.show()

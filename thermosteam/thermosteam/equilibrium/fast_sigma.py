@@ -1,383 +1,207 @@
 # -*- coding: utf-8 -*-
 """
-FastSigma wrapper for COSMO-SAC sigma-profile estimation.
+COSMO-SAC sigma-profile database for Clapeyron.jl.
 
-Wraps the AMS SCM FastSigma tool to compute sigma profiles used by
-Clapeyron.jl's COSMO-SAC models. Parses text output, caches results,
-and writes Clapeyron-compatible CSV files.
+Provides a user-editable JSON database (cosmosac_database.json)
+for storing sigma profiles used by Clapeyron's COSMO-SAC models.
 
 Usage::
 
     from thermosteam.equilibrium.fast_sigma import (
         estimate_sigma_profiles,
         write_cosmosac_csv,
+        add_cosmo_profile,
+        input_cosmo_profile,
     )
+
+    # Lookup from user database
     profiles = estimate_sigma_profiles(chemicals)
     csv_path = write_cosmosac_csv(profiles)
+
+    # Manual entry
+    add_cosmo_profile('ethylene glycol', A=110.0, V=85.0,
+        Pnhb=[0.0]*51, POH=[0.0]*51, POT=[0.0]*51)
+
+    # Interactive input
+    input_cosmo_profile('ethylene glycol')
 """
-import hashlib
+import json
 import os
-import re
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
-CACHE_DIR = Path.home() / '.cache' / 'biosteam' / 'fast_sigma'
+USER_DB_PATH = Path(__file__).parent / 'cosmosac_database.json'
 NUM_SIGMA_POINTS = 51
 
 
-def _check_fast_sigma():
-    """Verify fast_sigma is installed."""
-    if shutil.which('fast_sigma') is None:
-        raise RuntimeError(
-            "fast_sigma not found on PATH. Install AMS SCM:\n"
-            "  1. Download from https://www.scm.com/\n"
-            "  2. Ensure the 'fast_sigma' binary is on your PATH\n"
-            "  3. Or set the AMSBIN environment variable"
-        )
-
-
-def _smiles_hash(smiles):
-    """Deterministic hash for SMILES string (used as cache key)."""
-    return hashlib.sha256(smiles.encode()).hexdigest()[:16]
-
-
-def _run_fast_sigma(smiles, method='COSMOSAC2016', model='FS1', timeout=120):
-    """Run fast_sigma CLI and return stdout.
-
-    Parameters
-    ----------
-    smiles : str
-        SMILES string for the molecule.
-    method : str
-        COSMO method (default: COSMOSAC2016).
-    model : str
-        Sigma profile model (default: FS1).
-    timeout : int
-        Subprocess timeout in seconds.
-
-    Returns
-    -------
-    str
-        Raw stdout from fast_sigma.
-
-    Raises
-    ------
-    RuntimeError
-        If fast_sigma fails or is not found.
-    """
-    _check_fast_sigma()
-
-    cmd = [
-        'fast_sigma',
-        '--smiles', smiles,
-        '--model', model,
-        '--method', method,
-        '-d',
-        '-o', 'output.compkf',
-    ]
-
-    try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-    except FileNotFoundError:
-        raise RuntimeError(
-            "fast_sigma not found on PATH. Install AMS SCM:\n"
-            "  1. Download from https://www.scm.com/\n"
-            "  2. Ensure the 'fast_sigma' binary is on your PATH"
-        )
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(
-            f"fast_sigma timed out after {timeout}s for SMILES: {smiles}"
-        )
-
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"fast_sigma failed (exit {result.returncode}) for SMILES: {smiles}\n"
-            f"stderr: {result.stderr}\n"
-            f"stdout: {result.stdout}"
-        )
-
-    return result.stdout
-
-
-def _parse_output(raw_output, method='COSMOSAC2016'):
-    """Parse fast_sigma -d output into structured data.
-
-    Parameters
-    ----------
-    raw_output : str
-        Raw stdout from fast_sigma -d.
-    method : str
-        COSMO method used.
-
-    Returns
-    -------
-    dict
-        {'sigma': list[float], 'profiles': list of lists,
-         'Mw': float, 'A': float, 'V': float}
-
-    Raises
-    ------
-    RuntimeError
-        If parsing fails.
-    """
-    lines = raw_output.strip().split('\n')
-
-    # Find the start of sigma data: first line with 3+ numeric columns
-    data_start = None
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if not stripped:
-            continue
-        parts = stripped.split()
-        try:
-            [float(p) for p in parts]
-            if len(parts) >= 3:
-                data_start = i
-                break
-        except ValueError:
-            continue
-
-    if data_start is None:
-        raise RuntimeError(
-            "Could not locate sigma profile data in fast_sigma output.\n"
-            f"Raw output:\n{raw_output}"
-        )
-
-    # Parse sigma profile rows (expect exactly NUM_SIGMA_POINTS)
-    sigma_values = []
-    profiles = []
-    j = data_start
-    while j < len(lines):
-        stripped = lines[j].strip()
-        if not stripped:
-            j += 1
-            continue
-        parts = stripped.split()
-        try:
-            vals = [float(p) for p in parts]
-        except ValueError:
-            break  # Hit metadata section
-        if len(vals) < 3:
-            break
-        sigma_values.append(vals[0])
-        profiles.append(vals[1:])
-        j += 1
-
-    if len(sigma_values) != NUM_SIGMA_POINTS:
-        raise RuntimeError(
-            f"Expected {NUM_SIGMA_POINTS} sigma points, got {len(sigma_values)}.\n"
-            f"Raw output:\n{raw_output}"
-        )
-
-    # Parse metadata: Molecular Mass, COSMO Area, COSMO Volume
-    mw = area = volume = None
-    for line in lines[j:]:
-        stripped = line.strip()
-        if not stripped:
-            continue
-        if 'Molecular Mass' in stripped:
-            m = re.search(r'=\s*([\d.]+)', stripped)
-            if m:
-                mw = float(m.group(1))
-        elif 'COSMO Area' in stripped:
-            m = re.search(r'=\s*([\d.]+)', stripped)
-            if m:
-                area = float(m.group(1))
-        elif 'COSMO Volume' in stripped:
-            m = re.search(r'=\s*([\d.]+)', stripped)
-            if m:
-                volume = float(m.group(1))
-
-    if area is None or volume is None:
-        raise RuntimeError(
-            "Could not parse COSMO Area or COSMO Volume from output.\n"
-            f"Raw output:\n{raw_output}"
-        )
-
-    return {
-        'sigma': sigma_values,
-        'profiles': profiles,
-        'Mw': mw,
-        'A': area,
-        'V': volume,
-    }
-
-
-def _build_profile_dict(parsed, method='COSMOSAC2016'):
-    """Map raw profiles to Clapeyron key names based on method.
-
-    COSMOSAC2016 / COSMOSAC10 columns: Total, OH, OT
-      -> Pnhb = Total - (OH + OT), POH = OH, POT = OT
-    COSMO-RS columns: Total, HB
-      -> Pnhb = Total - HB, POH = HB, POT = HB (duplicate for compat)
-    """
-    profiles = parsed['profiles']
-    sigma = parsed['sigma']
-
-    if method.upper() in ('COSMOSAC2016', 'COSMOSAC2010', 'COSMOSAC10'):
-        # profiles[i] = [Total, OH, OT]
-        total = [row[0] for row in profiles]
-        oh = [row[1] for row in profiles]
-        ot = [row[2] if len(row) > 2 else 0.0 for row in profiles]
-        pnhb = [t - o - ot for t, o, ot in zip(total, oh, ot)]
-        return {
-            'A': parsed['A'],
-            'V': parsed['V'],
-            'Pnhb': pnhb,
-            'POH': oh,
-            'POT': ot,
-            '_sigma': sigma,
-        }
-    elif method.upper() in ('COSMO-RS', 'COSMORS'):
-        # profiles[i] = [Total, HB]
-        total = [row[0] for row in profiles]
-        hb = [row[1] if len(row) > 1 else 0.0 for row in profiles]
-        pnhb = [t - h for t, h in zip(total, hb)]
-        return {
-            'A': parsed['A'],
-            'V': parsed['V'],
-            'Pnhb': pnhb,
-            'POH': hb,
-            'POT': list(hb),  # duplicate for COSMO-RS
-            '_sigma': sigma,
-        }
-    elif method.upper() in ('COSMOSAC02',):
-        # profiles[i] = [Pi] (total profile only)
-        total = [row[0] for row in profiles]
-        return {
-            'A': parsed['A'],
-            'V': parsed['V'],
-            'Pnhb': list(total),
-            'POH': [0.0] * len(total),
-            'POT': [0.0] * len(total),
-            '_sigma': sigma,
-        }
-    else:
-        # Default: treat as COSMOSAC2016
-        total = [row[0] for row in profiles]
-        oh = [row[1] if len(row) > 1 else 0.0 for row in profiles]
-        ot = [row[2] if len(row) > 2 else 0.0 for row in profiles]
-        pnhb = [t - o - ot for t, o, ot in zip(total, oh, ot)]
-        return {
-            'A': parsed['A'],
-            'V': parsed['V'],
-            'Pnhb': pnhb,
-            'POH': oh,
-            'POT': ot,
-            '_sigma': sigma,
-        }
-
-
-def estimate_sigma_profiles(chemicals, method='COSMOSAC2016', use_cache=True):
-    """Estimate COSMO sigma profiles for a list of chemicals.
+def estimate_sigma_profiles(chemicals):
+    """Look up COSMO sigma profiles from the user database.
 
     Parameters
     ----------
     chemicals : list
-        Chemical objects with ``.SMILES`` and ``.ID`` attributes.
-    method : str
-        COSMO method: 'COSMOSAC2016', 'COSMOSAC10', 'COSMOSAC02', 'COSMO-RS'.
-    use_cache : bool
-        If True, cache results to ~/.cache/biosteam/fast_sigma/.
+        Chemical objects with ``.common_name`` or ``.ID`` attributes.
 
     Returns
     -------
     dict
         ``{'species_name': {'A': float, 'V': float, 'Pnhb': list, 'POH': list, 'POT': list}}``
+
+    Raises
+    ------
+    KeyError
+        If any chemical is not found in the user database.
     """
+    user_db = _load_user_database()
     results = {}
-    failed = []
-
+    missing = []
     for chem in chemicals:
-        smiles = chem.smiles
-        name = chem.ID.lower()
-
-        # Check cache
-        if use_cache:
-            cache_file = CACHE_DIR / f"{_smiles_hash(smiles)}.json"
-            if cache_file.exists():
-                import json
-                results[name] = json.loads(cache_file.read_text())
-                continue
-
-        # Run fast_sigma — may fail for simple molecules (e.g. water)
-        try:
-            raw = _run_fast_sigma(smiles, method=method)
-            parsed = _parse_output(raw, method=method)
-            profile = _build_profile_dict(parsed, method=method)
-        except RuntimeError:
-            failed.append(chem)
-            continue
-
-        # Remove internal key
-        profile_out = {k: v for k, v in profile.items() if not k.startswith('_')}
-
-        # Store in cache
-        if use_cache:
-            CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            cache_file = CACHE_DIR / f"{_smiles_hash(smiles)}.json"
-            import json
-            cache_file.write_text(json.dumps(profile_out))
-
-        results[name] = profile_out
-
-    # Fallback: use pyclapeyron's built-in COSMO database for failed molecules
-    if failed:
-        from warnings import warn
-        try:
-            import pyclapeyron as _cl
-            # Build a COSMO-SAC model from pyclapeyron's database
-            names = [_chemical_name_for_clapeyron(c) for c in failed]
-            model = _cl.COSMOSAC02(names)
-            for i, chem in enumerate(failed):
-                name = chem.ID.lower()
-                # Extract sigma profile from pyclapeyron model
-                # pyclapeyron stores profiles internally; use activity_coefficient
-                # as a proxy to validate the model works
-                warn(f"FastSigma failed for {chem.ID}, using pyclapeyron built-in COSMO-SAC",
-                     RuntimeWarning, stacklevel=2)
-                # Use pyclapeyron's database — create a minimal profile
-                # that allows the model to work
-                results[name] = _get_pyclapeyron_cosmo_profile(_cl, model, names[i], i)
-        except Exception as e:
-            warn(f"FastSigma fallback failed for {[c.ID for c in failed]}: {e}",
-                 RuntimeWarning, stacklevel=2)
-
+        name = (chem.common_name or chem.ID).lower()
+        if name in user_db:
+            results[name] = {k: v for k, v in user_db[name].items()
+                            if not k.startswith('_')}
+        else:
+            missing.append(name)
+    if missing:
+        raise KeyError(
+            f"以下组分在 cosmosac_database.json 中未找到: {missing}\n"
+            f"请使用 add_cosmo_profile() 或 input_cosmo_profile() 添加。"
+        )
     return results
 
 
-def _chemical_name_for_clapeyron(chemical):
-    """Get a Clapeyron-recognizable name for a chemical."""
-    name = chemical.common_name or chemical.iupac_name
-    if name:
-        return name.lower()
-    return chemical.ID.lower()
+def _load_user_database():
+    """Load the user-editable COSMO-SAC sigma profile database.
+
+    Returns
+    -------
+    dict
+        ``{species_name: {'A': float, 'V': float, 'Pnhb': list, 'POH': list, 'POT': list}}``
+        Returns empty dict if file does not exist.
+    """
+    if not USER_DB_PATH.exists():
+        return {}
+    with open(USER_DB_PATH, 'r') as f:
+        data = json.load(f)
+    return {k: v for k, v in data.items() if not k.startswith('_')}
 
 
-def _get_pyclapeyron_cosmo_profile(cl, model, name, idx):
-    """Extract sigma profile data from pyclapeyron's built-in database."""
-    import numpy as np
-    # Use pyclapeyron's saturation_pressure to validate model works
-    # and return a placeholder profile that Clapeyron can use
-    # The actual profiles are stored inside the Julia model
-    return {
-        'A': 0.0,  # Will be overridden by Clapeyron
-        'V': 0.0,  # Will be overridden by Clapeyron
-        'Pnhb': [0.0] * NUM_SIGMA_POINTS,
-        'POH': [0.0] * NUM_SIGMA_POINTS,
-        'POT': [0.0] * NUM_SIGMA_POINTS,
+def _save_to_user_database(name, profile):
+    """Save a sigma profile entry to the user database.
+
+    Parameters
+    ----------
+    name : str
+        Species name (will be lowercased).
+    profile : dict
+        Must contain 'A', 'V', 'Pnhb', 'POH', 'POT'.
+    """
+    db = {}
+    if USER_DB_PATH.exists():
+        with open(USER_DB_PATH, 'r') as f:
+            db = json.load(f)
+
+    db[name.lower()] = {
+        'A': float(profile['A']),
+        'V': float(profile['V']),
+        'Pnhb': [float(x) for x in profile['Pnhb']],
+        'POH': [float(x) for x in profile['POH']],
+        'POT': [float(x) for x in profile['POT']],
     }
+
+    with open(USER_DB_PATH, 'w') as f:
+        json.dump(db, f, indent=2)
+
+
+def add_cosmo_profile(name, A, V, Pnhb, POH, POT):
+    """Add a COSMO-SAC sigma profile to the user database.
+
+    Parameters
+    ----------
+    name : str
+        Species identifier (e.g. 'ethylene glycol').
+    A : float
+        COSMO surface area [A^2].
+    V : float
+        COSMO volume [A^3].
+    Pnhb : list of float
+        Non-hydrogen-bonding sigma profile (51 points).
+    POH : list of float
+        OH hydrogen-bonding sigma profile (51 points).
+    POT : list of float
+        OT hydrogen-bonding sigma profile (51 points).
+
+    Examples
+    --------
+    >>> from thermosteam.equilibrium.fast_sigma import add_cosmo_profile
+    >>> add_cosmo_profile('ethylene glycol', A=110.0, V=85.0,
+    ...     Pnhb=[0.0]*51, POH=[0.0]*51, POT=[0.0]*51)
+    """
+    profile = {'A': A, 'V': V, 'Pnhb': Pnhb, 'POH': POH, 'POT': POT}
+    _validate_profile(profile, name)
+    _save_to_user_database(name, profile)
+
+
+def input_cosmo_profile(name):
+    """Interactively input COSMO-SAC sigma profile parameters.
+
+    Prompts the user for A, V, and the three 51-point sigma profile vectors.
+    Saves the result to the user database.
+
+    Parameters
+    ----------
+    name : str
+        Species identifier (e.g. 'ethylene glycol').
+
+    Returns
+    -------
+    dict
+        The saved profile with keys 'A', 'V', 'Pnhb', 'POH', 'POT'.
+    """
+    print(f"\n{'='*50}")
+    print(f"COSMO-SAC sigma profile input: {name}")
+    print(f"{'='*50}")
+    print(f"Sigma grid: {NUM_SIGMA_POINTS} points from -0.025 to 0.025 e/A^2")
+    print()
+
+    A = float(input("  COSMO Area A [A^2]: "))
+    V = float(input("  COSMO Volume V [A^3]: "))
+
+    print(f"\n  Enter {NUM_SIGMA_POINTS} Pnhb values (space-separated):")
+    Pnhb = [float(x) for x in input("  Pnhb: ").split()]
+
+    print(f"\n  Enter {NUM_SIGMA_POINTS} POH values (space-separated):")
+    POH = [float(x) for x in input("  POH: ").split()]
+
+    print(f"\n  Enter {NUM_SIGMA_POINTS} POT values (space-separated):")
+    POT = [float(x) for x in input("  POT: ").split()]
+
+    profile = {'A': A, 'V': V, 'Pnhb': Pnhb, 'POH': POH, 'POT': POT}
+    _validate_profile(profile, name)
+    _save_to_user_database(name, profile)
+
+    print(f"\n  Saved '{name}' to {USER_DB_PATH}")
+    return profile
+
+
+def _validate_profile(profile, name=''):
+    """Validate a sigma profile has correct dimensions."""
+    for key in ('Pnhb', 'POH', 'POT'):
+        vals = profile[key]
+        if len(vals) != NUM_SIGMA_POINTS:
+            raise ValueError(
+                f"{name}: {key} must have {NUM_SIGMA_POINTS} values, got {len(vals)}"
+            )
+    for key in ('A', 'V'):
+        if profile[key] <= 0:
+            raise ValueError(f"{name}: {key} must be positive, got {profile[key]}")
 
 
 def write_cosmosac_csv(profiles, path=None):
     """Write sigma profiles to a Clapeyron-compatible CSV file.
+
+    Output format matches Clapeyron.jl COSMOSAC10_like.csv:
+    three separate columns for Pnhb, POH, POT sigma profiles.
 
     Parameters
     ----------
@@ -395,14 +219,19 @@ def write_cosmosac_csv(profiles, path=None):
         fd, path = tempfile.mkstemp(suffix='.csv', prefix='cosmosac_profiles_')
         os.close(fd)
 
-    header = 'species,DIPPR Number,A,V,Pnhb,POH,POT'
+    header = 'species,DIPPR Number,A,V,Pnhb,POH,POT,source'
 
-    rows = [header]
+    rows = [
+        'Clapeyron Database File,,,,,,',
+        'COSMOSAC Like Parameters,,,,,,',
+        header,
+    ]
     for species, data in profiles.items():
-        pnhb = ' '.join(f'{v:.4f}' for v in data['Pnhb'])
-        poh = ' '.join(f'{v:.4f}' for v in data['POH'])
-        pot = ' '.join(f'{v:.4f}' for v in data['POT'])
-        row = f"{species},0,{data['A']:.4f},{data['V']:.4f},{pnhb},{poh},{pot}"
+        pnhb_str = ' '.join(f'{v:.4E}' for v in data['Pnhb'])
+        poh_str = ' '.join(f'{v:.4E}' for v in data['POH'])
+        pot_str = ' '.join(f'{v:.4E}' for v in data['POT'])
+        row = (f"{species},0,{data['A']:.4f},{data['V']:.4f},"
+               f"{pnhb_str},{poh_str},{pot_str},user")
         rows.append(row)
 
     with open(path, 'w') as f:

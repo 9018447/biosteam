@@ -66,21 +66,14 @@ class TestCOSMOSACDefault:
 
 
 class TestFastSigma:
-    """Test FastSigma parameter estimation."""
+    """Test COSMO-SAC sigma profile database."""
 
     def test_fast_sigma_import(self):
         """fast_sigma module should be importable."""
         fast_sigma = importlib.import_module('thermosteam.equilibrium.fast_sigma')
         assert callable(fast_sigma.estimate_sigma_profiles)
         assert callable(fast_sigma.write_cosmosac_csv)
-
-    def test_fast_sigma_not_installed(self, monkeypatch):
-        """Should raise RuntimeError when fast_sigma not in PATH."""
-        import shutil
-        monkeypatch.setattr(shutil, 'which', lambda x: None)
-        fast_sigma = importlib.import_module('thermosteam.equilibrium.fast_sigma')
-        with pytest.raises(RuntimeError, match="fast_sigma"):
-            fast_sigma._check_fast_sigma()
+        assert callable(fast_sigma.add_cosmo_profile)
 
     def test_write_cosmosac_csv(self, tmp_path):
         """CSV writer should produce correct format."""
@@ -93,13 +86,31 @@ class TestFastSigma:
         }
         csv_path = fast_sigma.write_cosmosac_csv(profiles, path=str(tmp_path / 'test.csv'))
         with open(csv_path) as f:
-            header = f.readline().strip()
-            assert header == 'species,DIPPR Number,A,V,Pnhb,POH,POT'
-            row = f.readline().strip()
+            lines = f.readlines()
+            assert lines[0].strip() == 'Clapeyron Database File,,,,,,'
+            assert lines[1].strip() == 'COSMOSAC Like Parameters,,,,,,'
+            header = lines[2].strip()
+            assert header == 'species,DIPPR Number,A,V,Pnhb,POH,POT,source'
+            row = lines[3].strip()
             assert row.startswith('water,0,')
 
-    def test_smiles_hash_deterministic(self):
-        """Hash function should be deterministic."""
+    def test_estimate_from_user_db(self):
+        """Should find species in user database."""
         fast_sigma = importlib.import_module('thermosteam.equilibrium.fast_sigma')
-        assert fast_sigma._smiles_hash('O') == fast_sigma._smiles_hash('O')
-        assert fast_sigma._smiles_hash('O') != fast_sigma._smiles_hash('CCO')
+        # Use a mock chemical object
+        class MockChem:
+            common_name = 'water'
+            ID = 'Water'
+        profiles = fast_sigma.estimate_sigma_profiles([MockChem()])
+        assert 'water' in profiles
+        assert 'A' in profiles['water']
+        assert 'Pnhb' in profiles['water']
+
+    def test_estimate_missing_raises(self):
+        """Should raise KeyError for missing species."""
+        fast_sigma = importlib.import_module('thermosteam.equilibrium.fast_sigma')
+        class MockChem:
+            common_name = 'nonexistent_chemical_xyz'
+            ID = 'nonexistent_chemical_xyz'
+        with pytest.raises(KeyError, match="nonexistent_chemical_xyz"):
+            fast_sigma.estimate_sigma_profiles([MockChem()])
