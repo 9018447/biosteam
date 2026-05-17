@@ -21,6 +21,24 @@ def pytest_configure(config):
     os.environ["FILTER_WARNINGS"] = "1"
     os.environ["PY_IGNORE_IMPORTMISMATCH"] = "1"
 
+    # chemicals >= 1.3 renamed Hf->Hfg, S0->S0g, removed to_searchable_format
+    import chemicals.reaction
+    if not hasattr(chemicals.reaction, 'Hf'):
+        chemicals.reaction.Hf = chemicals.reaction.Hfg
+    if not hasattr(chemicals.reaction, 'S0'):
+        chemicals.reaction.S0 = chemicals.reaction.S0g
+
+    # Ensure thermosteam editable finder has priority over PathFinder
+    # (worktree's thermosteam/ dir has no __init__.py, creating a namespace package)
+    import sys
+    try:
+        import __editable___thermosteam_0_53_4_finder as _tm_finder
+        if _tm_finder._EditableFinder in sys.meta_path:
+            sys.meta_path.remove(_tm_finder._EditableFinder)
+        sys.meta_path.insert(0, _tm_finder._EditableFinder)
+    except ImportError:
+        pass
+
 # def pytest_collection_modifyitems(session, config, items):
 #     """Modifies test items in place to ensure test modules run in a given order."""
 #     for name in ('test_sugarcane', 'test_cornstover'):
