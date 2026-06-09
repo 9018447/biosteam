@@ -19,7 +19,10 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 
 ## Active Decisions
 
-(None yet)
+- `thermo_backend` global setting controls backend selection (`'clapeyron'` | `'thermosteam'`), default `'clapeyron'`
+- Custom `ClapeyronError` exception hierarchy with generic suggestions
+- Explicit failure (no silent fallback) when Clapeyron.jl unavailable
+- Preserve explicit class names for backward compatibility
 
 ## Blockers
 
@@ -43,7 +46,7 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 
 ## Session Continuity
 
-**Last session:** 2026-06-10 — Project initialized, roadmap created
+**Last session:** 2026-06-10 — Phase 1 context gathered via /gsd-discuss-phase
 **Next expected action:** `/gsd-plan-phase 1` to begin Phase 1 planning
 
 ## Performance Metrics
