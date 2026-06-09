@@ -44,7 +44,7 @@
 |-------------|-------|--------|
 | THERMO-01 | Phase 1 | Pending |
 | THERMO-02 | Phase 1 | Pending |
-| THERMO-03 | Phase 1 | Pending |
+| THERMO-03 | Phase 2 | Pending |
 | THERMO-04 | Phase 2 | Pending |
 | THERMO-05 | Phase 2 | Pending |
 | SKILL-01 | Phase 3 | Pending |
@@ -56,8 +56,8 @@
 **Coverage:**
 - v1 requirements: 10 total
 - Mapped to phases: 10
-- Unmapped: 0 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-10*
-*Last updated: 2026-06-10 after initial definition*
+*Last updated: 2026-06-10 after roadmap creation*
