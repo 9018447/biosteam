@@ -89,6 +89,6 @@ Phase 2 (completed) — ready for Phase 3 planning
 |-------|----------------|--------|-----------|
 | 1. Bridge Interface & Error Handling | 1/1 | **Completed** | All tasks done, 27 tests passing |
 | 2. Robustness, Documentation & Test Hardening | 1/1 | **Completed** | T-1~T-6, T-8 done; 49 tests passing |
-| 3. Core Skills — API Navigation & Flow Construction | 0/3 | Not started | — |
+| 3. Core Skills — API Navigation & Flow Construction | 1/1 | **Completed** | T-1~T-8 done; 2 skills + 6 templates |
 | 4. Advanced Skills — Diagnosis & Recommendations | 0/3 | Not started | — |
 | 5. Skills Packaging & Distribution | 0/3 | Not started | — |
