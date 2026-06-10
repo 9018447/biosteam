@@ -11,6 +11,7 @@ __all__ = ('PoyintingCorrectionFactors',
            'MockPoyintingCorrectionFactors',
            'IdealGasPoyintingCorrectionFactors',
            'ClapeyronPoyintingCorrectionFactors',
+           'create_poyinting_correction',
            'poyinting_correction_factor_classes')
 from ..constants import R
 from numba import njit
@@ -121,6 +122,28 @@ class ClapeyronPoyintingCorrectionFactors(PoyintingCorrectionFactors):
         # Clapeyron's fugacity coefficient already includes Poynting correction
         # Return 1.0 as the correction is handled internally by Clapeyron
         return 1.
+
+
+def create_poyinting_correction(chemicals, **kwargs):
+    """Create Poynting correction object based on current thermo_backend setting.
+
+    Parameters
+    ----------
+    chemicals : Iterable[Chemical]
+        Chemical objects.
+    **kwargs
+        Passed to the constructor.
+
+    Returns
+    -------
+    PoyintingCorrectionFactors
+        ClapeyronPoyintingCorrectionFactors if thermo_backend='clapeyron',
+        MockPoyintingCorrectionFactors if thermo_backend='thermosteam'.
+    """
+    from thermosteam import settings
+    if settings.thermo_backend == 'clapeyron':
+        return ClapeyronPoyintingCorrectionFactors(chemicals, **kwargs)
+    return MockPoyintingCorrectionFactors(chemicals, **kwargs)
 
 
 poyinting_correction_factor_classes = [MockPoyintingCorrectionFactors, IdealGasPoyintingCorrectionFactors, ClapeyronPoyintingCorrectionFactors]

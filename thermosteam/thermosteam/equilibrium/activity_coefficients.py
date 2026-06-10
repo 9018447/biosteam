@@ -32,7 +32,8 @@ __all__ = ('ActivityCoefficients',
            'DortmundActivityCoefficients',
            'UNIFACActivityCoefficients',
            'NISTActivityCoefficients',
-           'ClapeyronActivityCoefficients')
+           'ClapeyronActivityCoefficients',
+           'create_activity_coefficients')
 
 # %% Utilities
 
@@ -564,6 +565,28 @@ class ClapeyronActivityCoefficients(ActivityCoefficients):
             return np.ones_like(z)
         z_norm = z / z.sum()
         return self.backend.activity_coefficient(P, T, z_norm)
+
+
+def create_activity_coefficients(chemicals, **kwargs):
+    """Create activity coefficients object based on current thermo_backend setting.
+
+    Parameters
+    ----------
+    chemicals : Iterable[Chemical]
+        Chemical objects.
+    **kwargs
+        Passed to the constructor.
+
+    Returns
+    -------
+    ActivityCoefficients
+        ClapeyronActivityCoefficients if thermo_backend='clapeyron',
+        DortmundActivityCoefficients if thermo_backend='thermosteam'.
+    """
+    from thermosteam import settings
+    if settings.thermo_backend == 'clapeyron':
+        return ClapeyronActivityCoefficients(chemicals, **kwargs)
+    return DortmundActivityCoefficients(chemicals, **kwargs)
 
 
 dct = globals()

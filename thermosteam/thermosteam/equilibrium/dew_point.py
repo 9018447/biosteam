@@ -15,7 +15,7 @@ from ..exceptions import InfeasibleRegion
 from .._settings import settings
 from .domain import vle_domain
 
-__all__ = ('DewPoint',)
+__all__ = ('DewPoint', 'DewPointValues', 'create_dew_point')
 
 # %% Solvers
 
@@ -421,4 +421,9 @@ class DewPoint:
     def __repr__(self):
         chemicals = ", ".join([i.ID for i in self.chemicals])
         return f"{type(self).__name__}([{chemicals}])"
-    
+
+
+def create_dew_point(chemicals):
+    """Create a DewPoint object (backend determined by thermo settings)."""
+    return DewPoint(chemicals)
+

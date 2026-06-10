@@ -25,7 +25,7 @@ from ..utils import Cache
 import thermosteam as tmo
 import numpy as np
 
-__all__ = ('VLE', 'VLECache', 'stable_phase')
+__all__ = ('VLE', 'VLECache', 'stable_phase', 'create_vle')
 
 @njit(cache=True)
 def xy(x, Ks):
@@ -1663,6 +1663,12 @@ class VLE(Equilibrium, phases='lg'):
 
 
 class VLECache(Cache): load = VLE
+
+
+def create_vle(imol=None, thermal_condition=None, thermo=None):
+    """Create a VLE object (backend is determined by thermo object's _clapeyron_backend)."""
+    return VLE(imol, thermal_condition, thermo)
+
 del Cache, Equilibrium
 
 @njit(cache=True)

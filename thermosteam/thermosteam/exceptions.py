@@ -7,6 +7,7 @@
 # for license details.
 """
 """
+import os
 from .utils import colors
 
 __all__ = (
@@ -19,6 +20,12 @@ __all__ = (
     'InvalidMethod',
     'NoEquilibrium',
     'UnitInheritanceError',
+    'ClapeyronError',
+    'ClapeyronConvergenceError',
+    'ClapeyronModelError',
+    'ClapeyronNumericalError',
+    'JuliaNotAvailableError',
+    'UnknownClapeyronError',
     'message_with_object_stamp',
     'try_method_with_object_stamp',
     'raise_error_with_object_stamp'
@@ -68,7 +75,60 @@ class InvalidMethod(ValueError):
     
 class UnitInheritanceError(NotImplementedError):
     """Exception regarding unit inhearitance."""
-    
+
+class ClapeyronError(RuntimeError):
+    """Base class for Clapeyron.jl backend errors.
+
+    Parameters
+    ----------
+    msg : str
+        User-facing error message.
+    original_error : Exception, optional
+        The original Julia exception for debugging.
+    suggestion : str, optional
+        Actionable suggestion for the user.
+    """
+    default_suggestion = "An unexpected error occurred. Try a different model or check your inputs."
+
+    def __init__(self, msg, original_error=None, suggestion=None):
+        self.original_error = original_error
+        self.suggestion = suggestion or self.default_suggestion
+        full_msg = f"{msg}\nSuggestion: {self.suggestion}"
+        if os.getenv('BIOSTEAM_VERBOSE_ERRORS'):
+            import traceback
+            if original_error is not None:
+                tb = ''.join(traceback.format_exception(type(original_error), original_error, original_error.__traceback__))
+                full_msg = f"{full_msg}\n\nOriginal traceback:\n{tb}"
+        super().__init__(full_msg)
+
+class ClapeyronConvergenceError(ClapeyronError):
+    """Raised when a Clapeyron.jl calculation fails to converge."""
+    default_suggestion = "Try adjusting initial guesses or temperature/pressure conditions."
+
+class ClapeyronModelError(ClapeyronError):
+    """Raised when the selected model is incompatible with the chemical system."""
+    default_suggestion = "This model may not support the given components. Try a different EOS or activity coefficient model."
+
+class ClapeyronNumericalError(ClapeyronError):
+    """Raised when numerical instability occurs (NaN, Inf, singular matrix)."""
+    default_suggestion = "The calculation encountered numerical issues. Try a different model or check input ranges."
+
+class JuliaNotAvailableError(ClapeyronError):
+    """Raised when pyclapeyron/Julia is not installed or importable."""
+    default_suggestion = "Install pyclapeyron: pip install pyclapeyron"
+
+class UnknownClapeyronError(ClapeyronError):
+    """Catch-all for unclassified Clapeyron.jl errors.
+
+    Parameters
+    ----------
+    error_type : str, optional
+        The name of the original exception class for categorization.
+    """
+    def __init__(self, msg, original_error=None, error_type=None):
+        self.error_type = error_type
+        super().__init__(msg, original_error=original_error)
+
 def message_with_object_stamp(object, msg):
     object_name = str(repr(object))
     if object_name in msg:

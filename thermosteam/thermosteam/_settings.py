@@ -101,6 +101,7 @@ class ProcessSettings:
     __slots__ = (
         '_thermo',
         '_flashpkg',
+        '_thermo_backend',
         'ID_magic',
     )
     
@@ -174,7 +175,31 @@ class ProcessSettings:
     def mixture(self) -> tmo.Mixture:
         """Default mixture package."""
         return self.thermo.mixture
-    
+
+    @property
+    def thermo_backend(self) -> str:
+        """Default thermodynamic backend: 'clapeyron' or 'thermosteam'."""
+        try:
+            return self._thermo_backend
+        except AttributeError:
+            self._thermo_backend = 'clapeyron'
+            return self._thermo_backend
+
+    @thermo_backend.setter
+    def thermo_backend(self, value: str):
+        if value == 'auto':
+            value = 'clapeyron'
+        elif value not in ('clapeyron', 'thermosteam'):
+            value = 'clapeyron'
+        self._thermo_backend = value
+        # D-15: immediate global effect — clear cached thermo so next access re-creates
+        if hasattr(self, '_thermo'):
+            delattr(self, '_thermo')
+
+    def set_thermo_backend(self, value: str):
+        """Set the default thermodynamic backend."""
+        self.thermo_backend = value
+
     def get_default_thermo(self, thermo):
         """
         Return the default :class:`~thermosteam.Thermo` object if `thermo` is None.

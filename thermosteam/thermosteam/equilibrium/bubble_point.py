@@ -18,6 +18,7 @@ from .._settings import settings
 
 __all__ = (
     'BubblePoint', 'BubblePointValues',
+    'create_bubble_point',
     # 'BubblePointBeta'
 )
 
@@ -497,6 +498,11 @@ class BubblePoint:
     def __repr__(self):
         chemicals = ", ".join([i.ID for i in self.chemicals])
         return f"{type(self).__name__}([{chemicals}])"
+
+
+def create_bubble_point(chemicals):
+    """Create a BubblePoint object (backend determined by thermo settings)."""
+    return BubblePoint(chemicals)
 
 
 # class BubblePointBeta:

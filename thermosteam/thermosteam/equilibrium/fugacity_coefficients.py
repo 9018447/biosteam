@@ -16,7 +16,8 @@ import numpy as np
 
 __all__ = ('FugacityCoefficients',
            'IdealFugacityCoefficients',
-           'ClapeyronFugacityCoefficients')
+           'ClapeyronFugacityCoefficients',
+           'create_fugacity_coefficients')
 
 
 class FugacityCoefficients:
@@ -143,6 +144,30 @@ class ClapeyronFugacityCoefficients(FugacityCoefficients):
             return 1.0
         z_norm = z / z.sum()
         return self.backend.fugacity_coefficient(P, T, z_norm)
+
+
+def create_fugacity_coefficients(chemicals, **kwargs):
+    """Create fugacity coefficients object based on current thermo_backend setting.
+
+    Parameters
+    ----------
+    chemicals : Iterable[Chemical]
+        Chemical objects.
+    **kwargs
+        Passed to the constructor.
+
+    Returns
+    -------
+    FugacityCoefficients
+        ClapeyronFugacityCoefficients if thermo_backend='clapeyron',
+        PRFugacityCoefficients if thermo_backend='thermosteam'.
+    """
+    from thermosteam import settings
+    if settings.thermo_backend == 'clapeyron':
+        return ClapeyronFugacityCoefficients(chemicals, **kwargs)
+    # Default legacy: PR (dynamically generated, use globals for safe reference)
+    PR = globals().get('PRFugacityCoefficients', IdealFugacityCoefficients)
+    return PR(chemicals, **kwargs)
 
 
 dct = globals()

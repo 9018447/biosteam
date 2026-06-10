@@ -7,9 +7,89 @@ This module wraps pyclapeyron to provide thermodynamic calculations
 while preserving thermosteam's API contracts.
 """
 import numpy as np
+import os
+import traceback
 from warnings import warn
+from ..exceptions import (
+    ClapeyronConvergenceError,
+    ClapeyronModelError,
+    ClapeyronNumericalError,
+    JuliaNotAvailableError,
+    UnknownClapeyronError,
+)
 
 _cl = None  # Lazy-loaded pyclapeyron module
+_clapeyron_available = None  # None = not checked yet, True/False = cached result
+
+
+def _classify_julia_error(exc):
+    """Classify a Julia/Clapeyron exception into the appropriate ClapeyronError subclass.
+
+    Parameters
+    ----------
+    exc : Exception
+        The original exception from Julia/Clapeyron.
+
+    Returns
+    -------
+    ClapeyronError
+        The appropriate subclass with suggestion and original_error attached.
+    """
+    msg = str(exc).lower()
+
+    if any(k in msg for k in ('convergence', 'did not converge', 'failed to converge', 'not converged')):
+        return ClapeyronConvergenceError(str(exc), original_error=exc)
+    elif any(k in msg for k in ('not supported', 'unknown model', 'no method', 'component not found',
+                                 'not available for', 'missing data')):
+        return ClapeyronModelError(str(exc), original_error=exc)
+    elif any(k in msg for k in ('nan', 'inf', 'singular', 'domain error', 'overflow', 'underflow',
+                                 'division by zero')):
+        return ClapeyronNumericalError(str(exc), original_error=exc)
+    else:
+        return UnknownClapeyronError(str(exc), original_error=exc, error_type=type(exc).__name__)
+
+
+def _wrap_clapeyron_call(fn, *args, **kwargs):
+    """Wrap a pyclapeyron call with error classification.
+
+    Parameters
+    ----------
+    fn : callable
+        The pyclapeyron function to call.
+    *args, **kwargs
+        Arguments to pass to fn.
+
+    Returns
+    -------
+    Result of fn(*args, **kwargs).
+
+    Raises
+    ------
+    ClapeyronError subclass
+        On any exception from the Julia side.
+    """
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:
+        # Re-raise already-classified errors
+        if isinstance(exc, (ClapeyronConvergenceError, ClapeyronModelError,
+                            ClapeyronNumericalError, JuliaNotAvailableError,
+                            UnknownClapeyronError)):
+            raise
+        raise _classify_julia_error(exc)
+
+
+def clapeyron_available():
+    """Return True if pyclapeyron is installed and importable."""
+    global _clapeyron_available
+    if _clapeyron_available is None:
+        try:
+            import pyclapeyron
+            _clapeyron_available = True
+        except ImportError:
+            _clapeyron_available = False
+    return _clapeyron_available
+
 
 def _import_clapeyron():
     global _cl
@@ -18,8 +98,8 @@ def _import_clapeyron():
             import pyclapeyron as _cl_mod
             _cl = _cl_mod
         except ImportError:
-            raise ImportError(
-                "pyclapeyron is required for the Clapeyron backend. "
+            raise JuliaNotAvailableError(
+                "The Clapeyron backend requires pyclapeyron. "
                 "Install it with: pip install pyclapeyron"
             )
     return _cl
@@ -229,7 +309,16 @@ class ClapeyronBackend:
         if self.model_name in cosmo_models:
             components = [_chemical_to_clapeyron_name(c) for c in self.chemicals]
             from .fast_sigma import estimate_sigma_profiles, write_cosmosac_csv
-            profiles = estimate_sigma_profiles(self.chemicals)
+            try:
+                profiles = estimate_sigma_profiles(self.chemicals)
+            except KeyError as exc:
+                from ..exceptions import ClapeyronModelError
+                missing = str(exc).split(':')[-1].strip().strip('[]').strip()
+                raise ClapeyronModelError(
+                    f"COSMO-SAC sigma profiles missing for: {missing}",
+                    original_error=exc,
+                    suggestion="Add profiles via add_cosmo_profile() or switch to thermosteam backend with tmo.settings.thermo_backend='thermosteam'"
+                )
             csv_path = write_cosmosac_csv(profiles)
             model = model_fn(components, userlocations=[csv_path], **self.model_kwargs)
             self._model_cache[key] = model
@@ -286,35 +375,35 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.bubble_pressure(self.model, float(T), z_np)
+        return _wrap_clapeyron_call(cl.bubble_pressure, self.model, float(T), z_np)
 
     def bubble_temperature(self, P, z):
         """Bubble point at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.bubble_temperature(self.model, float(P), z_np)
+        return _wrap_clapeyron_call(cl.bubble_temperature, self.model, float(P), z_np)
 
     def dew_pressure(self, T, z):
         """Dew point at given T."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.dew_pressure(self.model, float(T), z_np)
+        return _wrap_clapeyron_call(cl.dew_pressure, self.model, float(T), z_np)
 
     def dew_temperature(self, P, z):
         """Dew point at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.dew_temperature(self.model, float(P), z_np)
+        return _wrap_clapeyron_call(cl.dew_temperature, self.model, float(P), z_np)
 
     def saturation_pressure(self, T):
         """Pure component saturation pressure."""
         cl = self._get_cl()
-        return cl.saturation_pressure(self.model, T)
+        return _wrap_clapeyron_call(cl.saturation_pressure, self.model, T)
 
     def saturation_temperature(self, P):
         """Pure component saturation temperature."""
         cl = self._get_cl()
-        return cl.saturation_temperature(self.model, P)
+        return _wrap_clapeyron_call(cl.saturation_temperature, self.model, P)
 
     # --- Flash ---
 
@@ -327,19 +416,19 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.tp_flash(self.model, float(P), float(T), z_np)
+        return _wrap_clapeyron_call(cl.tp_flash, self.model, float(P), float(T), z_np)
 
     def ph_flash(self, P, H, z):
         """Isobaric-isoenthalpic flash."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.ph_flash(self.model, float(P), float(H), z_np)
+        return _wrap_clapeyron_call(cl.ph_flash, self.model, float(P), float(H), z_np)
 
     def ps_flash(self, P, S, z):
         """Isobaric-isentropic flash."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.ps_flash(self.model, float(P), float(S), z_np)
+        return _wrap_clapeyron_call(cl.ps_flash, self.model, float(P), float(S), z_np)
 
     # --- Activity / Fugacity ---
 
@@ -347,19 +436,19 @@ class ClapeyronBackend:
         """Activity coefficients gamma_i."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(cl.activity_coefficient(self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(cl.activity_coefficient, self.model, P, T, z_np))
 
     def ln_activity_coefficient(self, P, T, z):
         """Natural log of activity coefficients."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(cl.ln_gamma(self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(cl.ln_gamma, self.model, P, T, z_np))
 
     def fugacity_coefficient(self, P, T, z):
         """Fugacity coefficients phi_i."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(cl.fugacity_coefficient(self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(cl.fugacity_coefficient, self.model, P, T, z_np))
 
     # --- LLE ---
 
@@ -372,13 +461,13 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.LLE_pressure(self.model, float(T), z_np)
+        return _wrap_clapeyron_call(cl.LLE_pressure, self.model, float(T), z_np)
 
     def lle_temperature(self, P, z):
         """LLE at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return cl.LLE_temperature(self.model, float(P), z_np)
+        return _wrap_clapeyron_call(cl.LLE_temperature, self.model, float(P), z_np)
 
     # --- Thermodynamic Properties ---
 
@@ -387,39 +476,39 @@ class ClapeyronBackend:
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.enthalpy(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.enthalpy, self.model, P, T, z_np, phase=phase_str))
 
     def entropy(self, P, T, z, phase='liquid'):
         """Molar entropy [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.entropy(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.entropy, self.model, P, T, z_np, phase=phase_str))
 
     def volume(self, P, T, z, phase='liquid'):
         """Molar volume [m3/mol]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.volume(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.volume, self.model, P, T, z_np, phase=phase_str))
 
     def gibbs_free_energy(self, P, T, z, phase='liquid'):
         """Molar Gibbs free energy [J/mol]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.gibbs_free_energy(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.gibbs_free_energy, self.model, P, T, z_np, phase=phase_str))
 
     def heat_capacity_cp(self, P, T, z, phase='liquid'):
         """Isobaric heat capacity [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.isobaric_heat_capacity(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.isobaric_heat_capacity, self.model, P, T, z_np, phase=phase_str))
 
     def heat_capacity_cv(self, P, T, z, phase='liquid'):
         """Isochoric heat capacity [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(cl.isochoric_heat_capacity(self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(cl.isochoric_heat_capacity, self.model, P, T, z_np, phase=phase_str))

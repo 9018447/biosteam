@@ -172,13 +172,26 @@ class Thermo:
                      "or 'Peng Robinson | Dortmund-UNIFAC' are valid options"
                 )
 
+        # Check global backend setting for default behavior
+        backend_setting = getattr(tmo.settings, 'thermo_backend', 'clapeyron')
+
         # Default: COSMO-SAC via Clapeyron backend + ideal gas EOS
+        # (only when thermo_backend is 'clapeyron' or not explicitly set)
         if pkg is None and clapeyron_model is None:
-            clapeyron_model = 'COSMOSAC'
-            if Phi is None:
-                Phi = eq.IdealFugacityCoefficients
-            if mixture is None:
-                mixture = IdealMixture.from_chemicals(chemicals)
+            if backend_setting == 'clapeyron':
+                clapeyron_model = 'COSMOSAC'
+                if Phi is None:
+                    Phi = eq.IdealFugacityCoefficients
+                if mixture is None:
+                    mixture = IdealMixture.from_chemicals(chemicals)
+            else:
+                # thermosteam backend: use traditional defaults
+                if Gamma is None:
+                    Gamma = eq.DortmundActivityCoefficients
+                if Phi is None:
+                    Phi = eq.IdealFugacityCoefficients
+                if mixture is None:
+                    mixture = IdealMixture.from_chemicals(chemicals)
 
         # Clapeyron backend: override Gamma/Phi/PCF if clapeyron_model is set
         if clapeyron_model is not None:

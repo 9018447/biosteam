@@ -18,7 +18,7 @@ import flexsolve as flx
 import numpy as np
 from scipy.optimize import minimize
 
-__all__ = ('LLE', 'LLECache')
+__all__ = ('LLE', 'LLECache', 'create_lle')
 
 # TODO: SUBMIT ISSUE TO NUMBA
 @njit(cache=True)
@@ -475,4 +475,14 @@ class LLE(Equilibrium, phases='lL'):
         return mol, index, lle_chemicals
 
 class LLECache(Cache): load = LLE
+
+
+def create_lle(imol=None, thermal_condition=None, thermo=None,
+               composition_cache_tolerance=None,
+               temperature_cache_tolerance=None,
+               method=None):
+    """Create an LLE object (backend is determined by thermo object's _clapeyron_backend)."""
+    return LLE(imol, thermal_condition, thermo,
+               composition_cache_tolerance, temperature_cache_tolerance, method)
+
 del Cache, njit, Equilibrium
