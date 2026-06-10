@@ -1,0 +1,57 @@
+# This workflow regenerates the API index used by biosteam-api-lookup skill
+# when a release is published or when biosteam/__init__.py is modified.
+# It never commits directly to master — all changes go through a PR for maintainer review.
+
+name: Refresh API Index
+
+on:
+  release:
+    types: [published, released]
+  push:
+    paths:
+      - 'biosteam/__init__.py'
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e .
+        pip install git+https://github.com/BioSTEAMDevelopmentGroup/thermosteam.git
+
+    - name: Regenerate API index
+      run: |
+        python scripts/build_api_index.py
+
+    - name: Create Pull Request
+      uses: peter-evans/create-pull-request@v7
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        commit-message: "chore: regenerate API index for ${{ github.event.release.tag_name || github.sha }}"
+        title: "chore: regenerate API index for ${{ github.event.release.tag_name || github.sha }}"
+        body: |
+          This is an automated PR that regenerates the API index used by the
+          `biosteam-api-lookup` Claude Code skill.
+
+          Trigger: ${{ github.event_name }} (${{ github.event.release.tag_name || github.sha }})
+          Workflow: `.github/workflows/refresh-api-index.yml`
+
+          Please review the diff for any unexpected changes before merging.
+        branch: auto/api-index-${{ github.event.release.tag_name || github.sha }}
+        base: master
+        labels: automated-pr, skills
+        delete-branch: true
