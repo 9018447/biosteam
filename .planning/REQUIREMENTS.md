@@ -44,9 +44,9 @@
 |-------------|-------|--------|
 | THERMO-01 | Phase 1 | Pending |
 | THERMO-02 | Phase 1 | Pending |
-| THERMO-03 | Phase 2 | Pending |
-| THERMO-04 | Phase 2 | Pending |
-| THERMO-05 | Phase 2 | Pending |
+| THERMO-03 | Phase 2 | Completed |
+| THERMO-04 | Phase 2 | Completed |
+| THERMO-05 | Phase 2 | Completed |
 | SKILL-01 | Phase 3 | Pending |
 | SKILL-02 | Phase 3 | Pending |
 | SKILL-03 | Phase 4 | Pending |
