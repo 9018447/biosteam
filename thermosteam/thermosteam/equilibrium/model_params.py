@@ -48,8 +48,10 @@ class ModelParamSpec:
 
 _MODEL_SPECS = {}
 
-def _register(spec: ModelParamSpec):
+def _register(spec: ModelParamSpec, aliases=()):
     _MODEL_SPECS[spec.model_name] = spec
+    for alias in aliases:
+        _MODEL_SPECS[alias] = spec
     return spec
 
 _register(ModelParamSpec(
@@ -61,7 +63,7 @@ _register(ModelParamSpec(
                   source='cosmosac_database.json (user-editable)',
                   example='see add_cosmo_profile() or input_cosmo_profile()'),
     ],
-))
+), aliases=('COSMOSAC10', 'COSMO-SAC'))
 
 _register(ModelParamSpec(
     model_name='PR',

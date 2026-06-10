@@ -513,7 +513,8 @@ class ClapeyronBackend:
             Formatted description of required and optional parameters.
         """
         from .model_params import describe_model_params
-        return describe_model_params(model_name)
+        resolved = _MODEL_MAP.get(model_name, model_name)
+        return describe_model_params(resolved)
 
     def _get_cl(self):
         if self._cl is None:

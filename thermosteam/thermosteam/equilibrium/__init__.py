@@ -32,6 +32,7 @@ from . import plot_equilibrium
 from . import flash_package
 from . import tangential_plane_stability
 from . import clapeyron_backend
+from .clapeyron_backend import ClapeyronBackend
 from . import fast_sigma
 from . import model_params
 
