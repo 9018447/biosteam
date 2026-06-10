@@ -1,0 +1,172 @@
+Metadata-Version: 2.4
+Name: thermosteam
+Version: 0.53.4
+Summary: BioSTEAM's Premier Thermodynamic Engine
+Home-page: https://github.com/BioSTEAMDevelopmentGroup/thermosteam
+Download-URL: https://github.com/BioSTEAMDevelopmentGroup/thermosteam.git
+Author: Yoel Cortes-Pena
+Author-email: yoelcortes@gmail.com
+License: MIT
+Keywords: thermodynamics,chemical engineering,mass and energy balance,material properties,phase equilibrium
+Platform: Windows
+Platform: Mac
+Platform: Linux
+Classifier: Development Status :: 3 - Alpha
+Classifier: Environment :: Console
+Classifier: License :: OSI Approved :: University of Illinois/NCSA Open Source License
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Topic :: Scientific/Engineering
+Classifier: Topic :: Scientific/Engineering :: Chemistry
+Classifier: Topic :: Scientific/Engineering :: Mathematics
+Classifier: Intended Audience :: Developers
+Classifier: Intended Audience :: Education
+Classifier: Intended Audience :: Manufacturing
+Classifier: Intended Audience :: Science/Research
+Classifier: Natural Language :: English
+Classifier: Operating System :: MacOS
+Classifier: Operating System :: Microsoft :: Windows
+Classifier: Operating System :: POSIX
+Classifier: Operating System :: POSIX :: BSD
+Classifier: Operating System :: POSIX :: Linux
+Classifier: Operating System :: Unix
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Programming Language :: Python :: 3.13
+Classifier: Programming Language :: Python :: Implementation :: CPython
+Classifier: Topic :: Education
+Requires-Python: >=3.12
+License-File: LICENSE.txt
+License-File: AUTHORS.rst
+Requires-Dist: numpy>=2.3.5
+Requires-Dist: pint>=0.25.2
+Requires-Dist: scipy>=1.15.2
+Requires-Dist: thermo>=0.6.0
+Requires-Dist: IPython>=7.9.0
+Requires-Dist: colorpalette>=0.3.3
+Requires-Dist: pandas>=2.2.2
+Requires-Dist: matplotlib>=3.10.1
+Requires-Dist: xlrd>=1.2.0
+Requires-Dist: openpyxl>=3.0.0
+Requires-Dist: flexsolve>=0.5.9
+Requires-Dist: numba>=0.62.1
+Requires-Dist: coolprop
+Requires-Dist: imageio
+Requires-Dist: pydot
+Requires-Dist: pyglet
+Provides-Extra: dev
+Requires-Dist: biorefineries>=2.23.16; extra == "dev"
+Requires-Dist: sympy; extra == "dev"
+Requires-Dist: sphinx; extra == "dev"
+Requires-Dist: sphinx_rtd_theme; extra == "dev"
+Requires-Dist: pyyaml; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: coveralls; extra == "dev"
+Dynamic: author
+Dynamic: author-email
+Dynamic: classifier
+Dynamic: description
+Dynamic: download-url
+Dynamic: home-page
+Dynamic: keywords
+Dynamic: license
+Dynamic: license-file
+Dynamic: platform
+Dynamic: provides-extra
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
+
+====================================================
+ThermoSTEAM: BioSTEAM's Premier Thermodynamic Engine 
+====================================================
+
+.. image:: http://img.shields.io/pypi/v/thermosteam.svg?style=flat
+   :target: https://pypi.python.org/pypi/thermosteam
+   :alt: Version_status
+.. image:: http://img.shields.io/badge/docs-latest-brightgreen.svg?style=flat
+   :target: https://biosteam.readthedocs.io/en/latest/API/thermosteam/index.html
+   :alt: Documentation
+.. image:: https://img.shields.io/pypi/pyversions/thermosteam.svg
+   :target: https://pypi.python.org/pypi/thermosteam
+   :alt: Supported_versions
+.. image:: http://img.shields.io/badge/license-UIUC-blue.svg?style=flat
+   :target: https://github.com/BioSTEAMDevelopmentGroup/thermosteam/blob/master/LICENSE.txt
+   :alt: license
+.. image:: https://coveralls.io/repos/github/BioSTEAMDevelopmentGroup/thermosteam/badge.svg?branch=master
+   :target: https://coveralls.io/github/BioSTEAMDevelopmentGroup/thermosteam?branch=master
+   :alt: Coverage
+.. image:: https://joss.theoj.org/papers/10.21105/joss.02814/status.svg
+   :target: https://doi.org/10.21105/joss.02814
+
+.. contents::
+
+Workshops
+---------
+Join us on Friday, Jan 20, 9:15-10:15am CST, for a BioSTEAM workshop! 
+Email biosteamdevelopmentgroup@gmail.com for details.
+
+What is ThermoSTEAM?
+--------------------
+
+ThermoSTEAM is a standalone thermodynamic engine capable of estimating mixture 
+properties, solving thermodynamic phase equilibria, and modeling stoichiometric 
+reactions. ThermoSTEAM builds upon `chemicals <https://github.com/CalebBell/chemicals>`_, 
+the chemical properties component of the Chemical Engineering Design Library, 
+with a robust and flexible framework that facilitates the creation of property packages.  
+`The Biorefinery Simulation and Techno-Economic Analysis Modules (BioSTEAM) <https://biosteam.readthedocs.io/en/latest/>`_ 
+is dependent on ThermoSTEAM for the simulation of unit operations.
+
+Installation
+------------
+
+Get the latest version of ThermoSTEAM from `PyPI <https://pypi.python.org/pypi/thermosteam/>`_.
+If you have an installation of Python with pip, simple install it with::
+
+    $ pip install thermosteam
+
+To get the git version and install it, run::
+
+    $ git clone --depth 100 git://github.com/BioSTEAMDevelopmentGroup/thermosteam
+    $ cd thermosteam
+    $ pip install .
+
+We use the `depth` option to clone only the last 100 commits. Thermosteam has a 
+long history, so cloning the whole repository (without using the depth option)
+may take over 30 min.
+
+If you would like to clone all branches, add the "--no-single-branch" flag as such::
+
+    $ git clone --depth 100 --no-single-branch git://github.com/BioSTEAMDevelopmentGroup/thermosteam
+
+Documentation
+-------------
+
+ThermoSTEAM's documentation is available on the web:
+
+    https://biosteam.readthedocs.io/en/latest/API/thermosteam/index.html
+
+Bug reports
+-----------
+
+To report bugs, please use the ThermoSTEAM's Bug Tracker at:
+
+    https://github.com/BioSTEAMDevelopmentGroup/thermosteam
+
+
+License information
+-------------------
+
+See ``LICENSE.txt`` for information on the terms & conditions for usage
+of this software, and a DISCLAIMER OF ALL WARRANTIES.
+
+Although not required by the ThermoSTEAM license, if it is convenient for you,
+please cite ThermoSTEAM if used in your work. Please also consider contributing
+any changes you make back, and benefit the community.
+
+
+Citation
+--------
+
+To cite ThermoSTEAM in publications use::
+
+    Cortes-Pena, Y., (2020). ThermoSTEAM: BioSTEAM's Premier Thermodynamic Engine. 
+    Journal of Open Source Software, 5(56), 2814. doi.org/10.21105/joss.02814

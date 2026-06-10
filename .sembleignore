@@ -1,0 +1,27 @@
+# Exclude submodules (not part of main biosteam codebase)
+Clapeyron.jl/
+Bioindustrial-Park/
+How2STEAM/
+
+# Exclude tool caches
+.codegraph/
+.code-review-graph/
+.aider.tags.cache.v4/
+.cursor/
+.kiro/
+.ruff_cache/
+.pytest_cache/
+.remember/
+.worktrees/
+.claude/
+.lean-ctx/
+
+# Exclude agent files
+.agents/
+
+# Exclude binary/database files
+*.db
+*.jld2
+*.pack
+*.pkl
+*.h5
