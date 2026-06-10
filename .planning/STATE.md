@@ -14,7 +14,7 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 | 1 | Completed | All tasks T-1–T-7 done |
 | 2 | Completed | T-1~T-6, T-8 done; 49 tests pass |
 | 3 | Completed | T-1~T-8 done; 2 skills + 6 templates + API index |
-| 4 | Completed | 3fe6f18c; 2 skills + 2 tests; 26 skill assertions pass |
+| 4 | Completed | 3fe6f18c + feee364a fixes; 2 skills + 2 tests; review/verification PASS |
 | 5 | Not started | — |
 
 ## Active Decisions
