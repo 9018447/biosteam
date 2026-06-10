@@ -24,7 +24,7 @@
   1. A developer can switch between thermosteam and Clapeyron.jl backends using a single, consistent API pattern across all 9 migrated modules
   2. When a Clapeyron.jl calculation fails, the error message explains the failure in process-engineering terms and suggests a concrete next step (e.g., "Try SRK instead of PR for this polar mixture")
   3. The fallback path to thermosteam activates automatically and silently when Julia is unavailable, with no user code changes required
-**Plans:** TBD
+**Plans:** [PLAN.md](phases/01-bridge-interface-error-handling/PLAN.md) — 7 tasks (T-1 through T-7), verified
 
 ### Phase 2: Robustness, Documentation & Test Hardening
 **Goal:** The thermodynamic backend is numerically robust, well-documented, and protected against regressions
@@ -87,7 +87,7 @@ Phase 1
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Bridge Interface & Error Handling | 0/3 | Not started | — |
+| 1. Bridge Interface & Error Handling | 1/1 | **Completed** | All tasks done, 27 tests passing |
 | 2. Robustness, Documentation & Test Hardening | 0/3 | Not started | — |
 | 3. Core Skills — API Navigation & Flow Construction | 0/3 | Not started | — |
 | 4. Advanced Skills — Diagnosis & Recommendations | 0/3 | Not started | — |

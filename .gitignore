@@ -81,3 +81,7 @@ CoolPropFluids*.json
 .worktrees
 .aider*
 CLAUDE.md
+# Added by code-review-graph
+.code-review-graph/
+# Local Pi runtime state
+.atl/
