@@ -35,7 +35,7 @@
   1. A user can run VLE/LLE calculations at near-critical conditions without numerical instability or silent wrong answers
   2. A new user can follow a runnable example that sets up a Clapeyron.jl-powered simulation from scratch in under 10 minutes
   3. All 42 existing tests pass, plus new bridge-layer unit tests cover every switch point between thermosteam and Clapeyron.jl
-**Plans:** TBD
+**Plans:** 3 plans (05-01, 05-02, 05-03)
 
 ### Phase 3: Core Skills — API Navigation & Flow Construction
 **Goal:** Users can discover BioSTEAM APIs and scaffold process simulations through natural language
@@ -46,7 +46,7 @@
   1. A user typing "how do I set up a distillation column in BioSTEAM?" receives the correct class name, key parameters, and a minimal working code snippet
   2. A user describing a process in plain English (e.g., "fermentation followed by distillation to recover ethanol") receives a runnable BioSTEAM flowsheet skeleton with the right unit operations connected in the right order
   3. Each skill response includes version-aware API references that match the currently installed BioSTEAM version
-**Plans:** TBD
+**Plans:** 3 plans (05-01, 05-02, 05-03)
 
 ### Phase 4: Advanced Skills — Diagnosis & Recommendations
 **Goal:** Users can recover from thermodynamic calculation failures and select appropriate property methods with confidence
@@ -57,7 +57,7 @@
   1. When a thermodynamic calculation fails (e.g., bubble point not converging), the skill identifies the likely cause and proposes 2-3 specific fixes with code examples
   2. A user can describe their chemical system (components, temperature/pressure range, polarity) and receive a ranked recommendation of EOS and activity coefficient models with justification
   3. Both skills reference the finalized Clapeyron.jl bridge API from Phase 1-2, not the legacy thermosteam internals
-**Plans:** TBD
+**Plans:** 3 plans (05-01, 05-02, 05-03)
 
 ### Phase 5: Skills Packaging & Distribution
 **Goal:** The skills are installable, versioned, and automatically kept in sync with BioSTEAM releases
@@ -68,7 +68,7 @@
   1. A user can install all BioSTEAM skills with a single command (e.g., `claude skills install biosteam` or equivalent)
   2. A skill update mechanism checks for new BioSTEAM versions and prompts to refresh skill knowledge when APIs change
   3. Each skill has a self-test that validates it can reach the BioSTEAM codebase and Clapeyron.jl bridge on the user's machine
-**Plans:** TBD
+**Plans:** 3 plans (05-01, 05-02, 05-03)
 
 ## Current Phase
 
@@ -91,4 +91,4 @@ Phase 4 (completed) — ready for Phase 5 planning
 | 2. Robustness, Documentation & Test Hardening | 1/1 | **Completed** | T-1~T-6, T-8 done; 49 tests passing |
 | 3. Core Skills — API Navigation & Flow Construction | 1/1 | **Completed** | T-1~T-8 done; 2 skills + 6 templates |
 | 4. Advanced Skills — Diagnosis & Recommendations | 1/1 | **Completed** | 3fe6f18c; 2 skills + 2 tests; 26 assertions pass |
-| 5. Skills Packaging & Distribution | 0/3 | Not started | — |
+| 5. Skills Packaging & Distribution | 0/3 | Planning complete | — |
