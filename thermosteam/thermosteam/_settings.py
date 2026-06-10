@@ -102,6 +102,7 @@ class ProcessSettings:
         '_thermo',
         '_flashpkg',
         '_thermo_backend',
+        '_thermo_safeguards',
         'ID_magic',
     )
     
@@ -199,6 +200,28 @@ class ProcessSettings:
     def set_thermo_backend(self, value: str):
         """Set the default thermodynamic backend."""
         self.thermo_backend = value
+
+    @property
+    def thermo_safeguards(self) -> bool:
+        """Enable numerical safeguards for Clapeyron backend calculations.
+
+        When True (default), the backend checks for near-critical conditions,
+        NaN/Inf results, and component-model compatibility before and after
+        each calculation. Set to False to skip these checks (advanced users only).
+        """
+        try:
+            return self._thermo_safeguards
+        except AttributeError:
+            self._thermo_safeguards = True
+            return self._thermo_safeguards
+
+    @thermo_safeguards.setter
+    def thermo_safeguards(self, value):
+        self._thermo_safeguards = bool(value)
+
+    def set_thermo_safeguards(self, value: bool):
+        """Enable or disable numerical safeguards for the Clapeyron backend."""
+        self.thermo_safeguards = value
 
     def get_default_thermo(self, thermo):
         """

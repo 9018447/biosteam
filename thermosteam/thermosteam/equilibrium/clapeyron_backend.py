@@ -22,6 +22,219 @@ _cl = None  # Lazy-loaded pyclapeyron module
 _clapeyron_available = None  # None = not checked yet, True/False = cached result
 
 
+# Module-level constant for near-critical threshold (D-03)
+NEAR_CRITICAL_THRESHOLD = 0.95  # flag when T > 0.95*Tc or P > 0.95*Pc
+
+
+def _check_near_critical(T, P, chemicals):
+    """Check if T or P is near the critical point of any component.
+
+    This check respects ``tmo.settings.thermo_safeguards``. When disabled,
+    the function returns immediately without raising.
+
+    Parameters
+    ----------
+    T : float or None
+        Temperature [K]. None skips T check.
+    P : float or None
+        Pressure [Pa]. None skips P check.
+    chemicals : tuple[Chemical]
+        Chemicals in the system.
+
+    Raises
+    ------
+    ClapeyronNumericalError
+        If T > 0.95*Tc or P > 0.95*Pc for any component.
+    """
+    import thermosteam as tmo
+    if not tmo.settings.thermo_safeguards:
+        return
+
+    flagged = []
+    for chem in chemicals:
+        tc = getattr(chem, 'Tc', None)
+        pc = getattr(chem, 'Pc', None)
+        if T is not None and tc and tc > 0 and T > NEAR_CRITICAL_THRESHOLD * tc:
+            flagged.append(
+                f"  {chem.ID}: T={T:.1f} K > {NEAR_CRITICAL_THRESHOLD:.0%}*Tc={NEAR_CRITICAL_THRESHOLD*tc:.1f} K"
+            )
+        if P is not None and pc and pc > 0 and P > NEAR_CRITICAL_THRESHOLD * pc:
+            flagged.append(
+                f"  {chem.ID}: P={P:.2e} Pa > {NEAR_CRITICAL_THRESHOLD:.0%}*Pc={NEAR_CRITICAL_THRESHOLD*pc:.2e} Pa"
+            )
+
+    if flagged:
+        raise ClapeyronNumericalError(
+            "Near-critical condition detected:\n" + "\n".join(flagged),
+            suggestion=(
+                "Calculations near the critical point are numerically unstable. "
+                "Try reducing T/P further from critical, use a supercritical EOS, "
+                "or disable safeguards with tmo.settings.thermo_safeguards = False (advanced users only)."
+            ),
+        )
+
+
+def _validate_result(result, context):
+    """Check calculation result for NaN or Inf values.
+
+    Parameters
+    ----------
+    result : any
+        The result returned by the Clapeyron calculation.
+    context : dict
+        Safeguard context with keys: 'T', 'P', 'chemicals', 'model_name'.
+
+    Raises
+    ------
+    ClapeyronNumericalError
+        If result contains NaN or Inf values.
+    """
+    import thermosteam as tmo
+    if not tmo.settings.thermo_safeguards:
+        return
+
+    def _has_naninf(val):
+        if val is None:
+            return False
+        if isinstance(val, (tuple, list)):
+            return any(_has_naninf(v) for v in val)
+        if hasattr(val, '__array__'):
+            arr = np.asarray(val)
+            return np.isnan(arr).any() or np.isinf(arr).any()
+        if isinstance(val, (float, int)):
+            return np.isnan(val) or np.isinf(val)
+        return False
+
+    if _has_naninf(result):
+        model = context.get('model_name', 'unknown')
+        T = context.get('T', 'N/A')
+        P = context.get('P', 'N/A')
+        raise ClapeyronNumericalError(
+            f"Calculation returned NaN or Inf values. "
+            f"Model: {model}, T={T}, P={P}",
+            suggestion=(
+                "The calculation produced invalid numerical output. "
+                "Try a different thermodynamic model, adjust temperature/pressure, "
+                "or check that all components have required critical properties."
+            ),
+        )
+
+
+def _check_component_model_compatibility(chemicals, model_name):
+    """Warn if the selected model may be incompatible with the chemical system.
+
+    This is a heuristic check — false positives are expected. It warns rather
+    than raises so users can proceed if they believe the model is appropriate.
+
+    Parameters
+    ----------
+    chemicals : tuple[Chemical]
+        Chemicals in the system.
+    model_name : str
+        Selected Clapeyron model name.
+    """
+    import thermosteam as tmo
+    if not tmo.settings.thermo_safeguards:
+        return
+
+    # SAFT-family models — sensitive to molecular size/shape
+    saft_models = ('PCSAFT', 'PC-SAFT', 'SAFTgammaMie', 'SAFT-VR-Mie',
+                   'CPA', 'softSAFT')
+
+    # Cubic EOS — generally robust but less accurate for polar systems
+    cubic_models = ('PR', 'SRK', 'RK', 'vdW', 'PR78', 'PRSV', 'PRSV2')
+
+    msgs = []
+
+    if model_name in saft_models:
+        # SAFT: flag very large molecules (MW > 500) or missing dipole data
+        for chem in chemicals:
+            mw = getattr(chem, 'MW', 0)
+            if mw and mw > 500:
+                msgs.append(
+                    f"  {chem.ID}: MW={mw:.1f} g/mol — SAFT models may be "
+                    f"inaccurate for very large molecules."
+                )
+
+    elif model_name in cubic_models:
+        # Cubic EOS: flag highly polar systems (water + alcohols)
+        polar_count = 0
+        for chem in chemicals:
+            dipole = getattr(chem, 'dipole', None)
+            if dipole and dipole > 1.5:  # Debye
+                polar_count += 1
+        if polar_count >= 2:
+            msgs.append(
+                f"  System contains {polar_count} highly polar components "
+                f"(dipole > 1.5 D). Cubic EOS may underestimate activity "
+                f"deviations. Consider an activity coefficient model or COSMO-SAC."
+            )
+
+    if msgs:
+        warn(
+            f"Model '{model_name}' may have compatibility issues:\n"
+            + "\n".join(msgs)
+            + "\nYou can suppress this warning by setting "
+            "tmo.settings.thermo_safeguards = False.",
+            RuntimeWarning,
+            stacklevel=4,
+        )
+
+
+def _enrich_error_message(exc, context):
+    """Enrich a convergence error with context about the calculation.
+
+    Parameters
+    ----------
+    exc : Exception
+        The original exception from Julia/Clapeyron.
+    context : dict
+        Safeguard context with keys: 'T', 'P', 'chemicals', 'model_name'.
+
+    Returns
+    -------
+    Exception
+        Enriched exception (ClapeyronConvergenceError) or original if not
+        convergence-related.
+    """
+    msg = str(exc).lower()
+    is_convergence = any(k in msg for k in (
+        'convergence', 'did not converge', 'failed to converge', 'not converged'
+    ))
+
+    if not is_convergence:
+        return exc  # Let normal classification handle it
+
+    model = context.get('model_name', 'unknown')
+    T = context.get('T')
+    P = context.get('P')
+    chemicals = context.get('chemicals', ())
+    chem_names = [c.ID for c in chemicals]
+
+    parts = ["Clapeyron calculation failed to converge."]
+    parts.append(f"  Model: {model}")
+    parts.append(f"  Components: {chem_names}")
+    if T is not None:
+        parts.append(f"  Temperature: {T:.2f} K")
+    if P is not None:
+        parts.append(f"  Pressure: {P:.2e} Pa")
+
+    suggestion = (
+        "Try one of the following:\n"
+        "  - Adjust temperature/pressure further from the critical point\n"
+        "  - Use a different thermodynamic model (e.g., switch from cubic EOS to activity coefficients)\n"
+        "  - Provide better initial guesses if the API supports them\n"
+        "  - Disable safeguards temporarily to see the raw error: "
+        "tmo.settings.thermo_safeguards = False"
+    )
+
+    return ClapeyronConvergenceError(
+        "\n".join(parts),
+        original_error=exc,
+        suggestion=suggestion,
+    )
+
+
 def _classify_julia_error(exc):
     """Classify a Julia/Clapeyron exception into the appropriate ClapeyronError subclass.
 
@@ -49,15 +262,19 @@ def _classify_julia_error(exc):
         return UnknownClapeyronError(str(exc), original_error=exc, error_type=type(exc).__name__)
 
 
-def _wrap_clapeyron_call(fn, *args, **kwargs):
-    """Wrap a pyclapeyron call with error classification.
+def _wrap_clapeyron_call(fn, *args, context=None, **kwargs):
+    """Wrap a pyclapeyron call with error classification and safeguard checks.
 
     Parameters
     ----------
     fn : callable
         The pyclapeyron function to call.
-    *args, **kwargs
+    *args
         Arguments to pass to fn.
+    context : dict, optional
+        Safeguard context with keys: 'T', 'P', 'chemicals', 'model_name'.
+    **kwargs
+        Keyword arguments to pass to fn.
 
     Returns
     -------
@@ -68,15 +285,36 @@ def _wrap_clapeyron_call(fn, *args, **kwargs):
     ClapeyronError subclass
         On any exception from the Julia side.
     """
+    import thermosteam as tmo
+
+    # Pre-flight: near-critical check (T-2)
+    if context and tmo.settings.thermo_safeguards:
+        _check_near_critical(
+            context.get('T'),
+            context.get('P'),
+            context.get('chemicals', ()),
+        )
+
     try:
-        return fn(*args, **kwargs)
+        result = fn(*args, **kwargs)
     except Exception as exc:
         # Re-raise already-classified errors
         if isinstance(exc, (ClapeyronConvergenceError, ClapeyronModelError,
                             ClapeyronNumericalError, JuliaNotAvailableError,
                             UnknownClapeyronError)):
             raise
+        # Enrich with context if available (T-5)
+        if context:
+            enriched = _enrich_error_message(exc, context)
+            if enriched is not exc:
+                raise enriched from exc
         raise _classify_julia_error(exc)
+
+    # Post-calculation: NaN/Inf check (T-3)
+    if context and tmo.settings.thermo_safeguards:
+        _validate_result(result, context)
+
+    return result
 
 
 def clapeyron_available():
@@ -357,7 +595,22 @@ class ClapeyronBackend:
             model = model_fn(components, userlocations=ulocs, **self.model_kwargs)
 
         self._model_cache[key] = model
+
+        # Component-model compatibility check (T-4)
+        import thermosteam as tmo
+        if tmo.settings.thermo_safeguards:
+            _check_component_model_compatibility(self.chemicals, self.model_name)
+
         return model
+
+    def _make_context(self, T=None, P=None):
+        """Build safeguard context dict for _wrap_clapeyron_call."""
+        return {
+            'T': float(T) if T is not None else None,
+            'P': float(P) if P is not None else None,
+            'chemicals': self.chemicals,
+            'model_name': self.model_name,
+        }
 
     # --- VLE ---
 
@@ -375,35 +628,53 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.bubble_pressure, self.model, float(T), z_np)
+        return _wrap_clapeyron_call(
+            cl.bubble_pressure, self.model, float(T), z_np,
+            context=self._make_context(T=T),
+        )
 
     def bubble_temperature(self, P, z):
         """Bubble point at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.bubble_temperature, self.model, float(P), z_np)
+        return _wrap_clapeyron_call(
+            cl.bubble_temperature, self.model, float(P), z_np,
+            context=self._make_context(P=P),
+        )
 
     def dew_pressure(self, T, z):
         """Dew point at given T."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.dew_pressure, self.model, float(T), z_np)
+        return _wrap_clapeyron_call(
+            cl.dew_pressure, self.model, float(T), z_np,
+            context=self._make_context(T=T),
+        )
 
     def dew_temperature(self, P, z):
         """Dew point at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.dew_temperature, self.model, float(P), z_np)
+        return _wrap_clapeyron_call(
+            cl.dew_temperature, self.model, float(P), z_np,
+            context=self._make_context(P=P),
+        )
 
     def saturation_pressure(self, T):
         """Pure component saturation pressure."""
         cl = self._get_cl()
-        return _wrap_clapeyron_call(cl.saturation_pressure, self.model, T)
+        return _wrap_clapeyron_call(
+            cl.saturation_pressure, self.model, T,
+            context=self._make_context(T=T),
+        )
 
     def saturation_temperature(self, P):
         """Pure component saturation temperature."""
         cl = self._get_cl()
-        return _wrap_clapeyron_call(cl.saturation_temperature, self.model, P)
+        return _wrap_clapeyron_call(
+            cl.saturation_temperature, self.model, P,
+            context=self._make_context(P=P),
+        )
 
     # --- Flash ---
 
@@ -416,19 +687,28 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.tp_flash, self.model, float(P), float(T), z_np)
+        return _wrap_clapeyron_call(
+            cl.tp_flash, self.model, float(P), float(T), z_np,
+            context=self._make_context(T=T, P=P),
+        )
 
     def ph_flash(self, P, H, z):
         """Isobaric-isoenthalpic flash."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.ph_flash, self.model, float(P), float(H), z_np)
+        return _wrap_clapeyron_call(
+            cl.ph_flash, self.model, float(P), float(H), z_np,
+            context=self._make_context(P=P),
+        )
 
     def ps_flash(self, P, S, z):
         """Isobaric-isentropic flash."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.ps_flash, self.model, float(P), float(S), z_np)
+        return _wrap_clapeyron_call(
+            cl.ps_flash, self.model, float(P), float(S), z_np,
+            context=self._make_context(P=P),
+        )
 
     # --- Activity / Fugacity ---
 
@@ -436,19 +716,28 @@ class ClapeyronBackend:
         """Activity coefficients gamma_i."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(_wrap_clapeyron_call(cl.activity_coefficient, self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(
+            cl.activity_coefficient, self.model, P, T, z_np,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def ln_activity_coefficient(self, P, T, z):
         """Natural log of activity coefficients."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(_wrap_clapeyron_call(cl.ln_gamma, self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(
+            cl.ln_gamma, self.model, P, T, z_np,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def fugacity_coefficient(self, P, T, z):
         """Fugacity coefficients phi_i."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return np.array(_wrap_clapeyron_call(cl.fugacity_coefficient, self.model, P, T, z_np))
+        return np.array(_wrap_clapeyron_call(
+            cl.fugacity_coefficient, self.model, P, T, z_np,
+            context=self._make_context(T=T, P=P),
+        ))
 
     # --- LLE ---
 
@@ -461,13 +750,19 @@ class ClapeyronBackend:
         """
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.LLE_pressure, self.model, float(T), z_np)
+        return _wrap_clapeyron_call(
+            cl.LLE_pressure, self.model, float(T), z_np,
+            context=self._make_context(T=T),
+        )
 
     def lle_temperature(self, P, z):
         """LLE at given P."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
-        return _wrap_clapeyron_call(cl.LLE_temperature, self.model, float(P), z_np)
+        return _wrap_clapeyron_call(
+            cl.LLE_temperature, self.model, float(P), z_np,
+            context=self._make_context(P=P),
+        )
 
     # --- Thermodynamic Properties ---
 
@@ -476,39 +771,57 @@ class ClapeyronBackend:
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.enthalpy, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.enthalpy, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def entropy(self, P, T, z, phase='liquid'):
         """Molar entropy [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.entropy, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.entropy, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def volume(self, P, T, z, phase='liquid'):
         """Molar volume [m3/mol]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.volume, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.volume, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def gibbs_free_energy(self, P, T, z, phase='liquid'):
         """Molar Gibbs free energy [J/mol]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.gibbs_free_energy, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.gibbs_free_energy, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def heat_capacity_cp(self, P, T, z, phase='liquid'):
         """Isobaric heat capacity [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.isobaric_heat_capacity, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.isobaric_heat_capacity, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))
 
     def heat_capacity_cv(self, P, T, z, phase='liquid'):
         """Isochoric heat capacity [J/(mol*K)]."""
         cl = self._get_cl()
         z_np = np.asarray(z, dtype=float)
         phase_str = 'liquid' if phase in ('l', 'L') else 'vapour'
-        return float(_wrap_clapeyron_call(cl.isochoric_heat_capacity, self.model, P, T, z_np, phase=phase_str))
+        return float(_wrap_clapeyron_call(
+            cl.isochoric_heat_capacity, self.model, P, T, z_np, phase=phase_str,
+            context=self._make_context(T=T, P=P),
+        ))

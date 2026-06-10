@@ -37,14 +37,16 @@ class TestThermoBackendSetting:
 
     def test_backend_change_clears_cached_thermo(self):
         from thermosteam import settings
+        original_backend = settings.thermo_backend
         # Ensure a thermo is cached
         settings.set_thermo(['Water'], cache=True)
         assert hasattr(settings, '_thermo')
         settings.thermo_backend = 'thermosteam'
         # _thermo should be cleared so next access re-creates
         assert not hasattr(settings, '_thermo')
-        # Restore
-        settings.thermo_backend = 'clapeyron'
+        # Restore: set backend first (this also clears _thermo), then re-create
+        settings.thermo_backend = original_backend
+        settings.set_thermo(['Water'], cache=True)
 
     def test_backend_affects_new_thermo_objects(self):
         from thermosteam import settings, Thermo, Chemicals
@@ -274,6 +276,316 @@ class TestFactoryFunctions:
         gamma = ClapeyronActivityCoefficients(chemicals)
         assert 'Clapeyron' in type(gamma).__name__
         settings.thermo_backend = 'clapeyron'  # restore
+
+
+# %% F. Safeguard Tests
+
+class TestSafeguardsSetting:
+    """Test tmo.settings.thermo_safeguards behavior."""
+
+    def test_default_safeguards_is_true(self):
+        from thermosteam import settings
+        assert settings.thermo_safeguards is True
+
+    def test_set_safeguards_false(self):
+        from thermosteam import settings
+        original = settings.thermo_safeguards
+        settings.thermo_safeguards = False
+        assert settings.thermo_safeguards is False
+        settings.thermo_safeguards = original  # restore
+
+    def test_set_safeguards_coerces_int(self):
+        from thermosteam import settings
+        original = settings.thermo_safeguards
+        settings.thermo_safeguards = 0
+        assert settings.thermo_safeguards is False
+        settings.thermo_safeguards = 1
+        assert settings.thermo_safeguards is True
+        settings.thermo_safeguards = original  # restore
+
+
+class TestNearCriticalDetection:
+    """Test near-critical T/P detection."""
+
+    def test_near_critical_temperature_raises(self):
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_near_critical,
+        )
+        from thermosteam.exceptions import ClapeyronNumericalError
+        from thermosteam import Chemical
+
+        water = Chemical('Water')
+        # Water Tc = 647.1 K; 0.95*Tc = 614.7 K
+        with pytest.raises(ClapeyronNumericalError, match="Near-critical"):
+            _check_near_critical(620, None, (water,))
+
+    def test_near_critical_pressure_raises(self):
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_near_critical,
+        )
+        from thermosteam.exceptions import ClapeyronNumericalError
+        from thermosteam import Chemical
+
+        water = Chemical('Water')
+        # Water Pc = 2.206e7 Pa; 0.95*Pc = 2.096e7 Pa
+        with pytest.raises(ClapeyronNumericalError, match="Near-critical"):
+            _check_near_critical(None, 2.1e7, (water,))
+
+    def test_safe_conditions_pass(self):
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_near_critical,
+        )
+        from thermosteam import Chemical
+
+        water = Chemical('Water')
+        # Normal conditions: T=298 K, P=1 atm — should not raise
+        _check_near_critical(298, 101325, (water,))  # no exception
+
+    def test_safeguards_disabled_skips_check(self):
+        from thermosteam import settings
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_near_critical,
+        )
+        from thermosteam import Chemical
+
+        original = settings.thermo_safeguards
+        try:
+            settings.thermo_safeguards = False
+            water = Chemical('Water')
+            # Even at near-critical T, should not raise when disabled
+            _check_near_critical(620, None, (water,))  # no exception
+        finally:
+            settings.thermo_safeguards = original
+
+
+class TestNaNInfDetection:
+    """Test NaN/Inf result validation."""
+
+    def test_nan_result_raises(self):
+        from thermosteam.equilibrium.clapeyron_backend import _validate_result
+        from thermosteam.exceptions import ClapeyronNumericalError
+        import numpy as np
+
+        with pytest.raises(ClapeyronNumericalError, match="NaN"):
+            _validate_result((np.nan, 1.0, 2.0), {'model_name': 'PR'})
+
+    def test_inf_result_raises(self):
+        from thermosteam.equilibrium.clapeyron_backend import _validate_result
+        from thermosteam.exceptions import ClapeyronNumericalError
+        import numpy as np
+
+        with pytest.raises(ClapeyronNumericalError, match="Inf"):
+            _validate_result((1.0, np.inf, 2.0), {'model_name': 'PR'})
+
+    def test_valid_result_passes(self):
+        from thermosteam.equilibrium.clapeyron_backend import _validate_result
+        import numpy as np
+
+        result = (101325.0, 1.8e-5, 2.4e-2, np.array([0.5, 0.5]))
+        _validate_result(result, {'model_name': 'PR'})  # no exception
+
+
+class TestComponentModelCompatibility:
+    """Test component-model compatibility warnings."""
+
+    def test_pr_with_polar_components_warns(self):
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_component_model_compatibility,
+        )
+        from thermosteam import Chemical
+        import warnings
+
+        water = Chemical('Water')      # dipole ~1.85 D
+        methanol = Chemical('Methanol')  # dipole ~1.7 D
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            _check_component_model_compatibility((water, methanol), 'PR')
+            assert len(w) == 1
+            assert "polar" in str(w[0].message).lower()
+
+    def test_saft_with_large_molecule_warns(self):
+        from thermosteam.equilibrium.clapeyron_backend import (
+            _check_component_model_compatibility,
+        )
+        import warnings
+
+        # Use a mock-like chemical with high MW
+        class MockChem:
+            ID = 'BigMol'
+            MW = 600.0
+
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            _check_component_model_compatibility((MockChem(),), 'PCSAFT')
+            assert len(w) == 1
+            assert "large" in str(w[0].message).lower()
+
+
+# %% G. Mock Unavailable Backend Tests
+
+class TestMockUnavailableBackend:
+    """Test behavior when pyclapeyron is not available using mocks."""
+
+    def test_clapeyron_available_false_when_import_fails(self):
+        from unittest.mock import patch
+        from thermosteam.equilibrium.clapeyron_backend import clapeyron_available
+
+        # Reset cached state
+        import thermosteam.equilibrium.clapeyron_backend as cb
+        cb._clapeyron_available = None
+
+        with patch('builtins.__import__', side_effect=ImportError("No module named 'pyclapeyron'")):
+            result = clapeyron_available()
+            assert result is False
+
+        # Restore
+        cb._clapeyron_available = None
+
+    def test_julia_not_available_error_on_use(self):
+        from unittest.mock import patch
+        from thermosteam.equilibrium.clapeyron_backend import ClapeyronBackend
+        from thermosteam.exceptions import JuliaNotAvailableError
+        from thermosteam import Chemical
+
+        water = Chemical('Water')
+        backend = ClapeyronBackend([water])
+
+        # Mock _get_cl to simulate unavailable pyclapeyron
+        with patch.object(backend, '_get_cl', side_effect=JuliaNotAvailableError("mock")):
+            with pytest.raises(JuliaNotAvailableError):
+                backend.bubble_pressure(300, [1.0])
+
+
+# %% H. Switch Point Coverage Tests
+
+class TestAllSwitchPoints:
+    """Verify every backend switch point returns the correct type."""
+
+    def test_switch_point_create_vle(self):
+        from thermosteam import settings, Thermo, Chemicals
+        from thermosteam.equilibrium import create_vle
+
+        chemicals = Chemicals(['Water', 'Ethanol'])
+        chemicals.compile()
+
+        settings.thermo_backend = 'clapeyron'
+        thermo_cl = Thermo(chemicals)
+        vle_cl = create_vle(thermo=thermo_cl)
+        assert 'Clapeyron' in type(vle_cl).__name__ or 'VLE' in type(vle_cl).__name__
+
+        settings.thermo_backend = 'thermosteam'
+        thermo_ts = Thermo(chemicals)
+        vle_ts = create_vle(thermo=thermo_ts)
+        assert type(vle_ts).__name__ == 'VLE'
+
+        settings.thermo_backend = 'clapeyron'  # restore
+
+    def test_switch_point_create_lle(self):
+        from thermosteam import settings, Thermo, Chemicals
+        from thermosteam.equilibrium import create_lle
+
+        chemicals = Chemicals(['Water', 'Ethanol'])
+        chemicals.compile()
+
+        settings.thermo_backend = 'clapeyron'
+        thermo_cl = Thermo(chemicals)
+        lle_cl = create_lle(thermo=thermo_cl)
+        assert 'LLE' in type(lle_cl).__name__
+
+        settings.thermo_backend = 'thermosteam'
+        thermo_ts = Thermo(chemicals)
+        lle_ts = create_lle(thermo=thermo_ts)
+        assert type(lle_ts).__name__ == 'LLE'
+
+        settings.thermo_backend = 'clapeyron'  # restore
+
+    def test_switch_point_create_bubble_point(self):
+        from thermosteam import settings, Chemicals, Thermo
+        from thermosteam.equilibrium import create_bubble_point
+
+        chemicals = Chemicals(['Water', 'Ethanol'])
+        chemicals.compile()
+
+        settings.thermo_backend = 'clapeyron'
+        settings.set_thermo(Thermo(chemicals))
+        bp_cl = create_bubble_point(chemicals)
+        assert 'Clapeyron' in type(bp_cl).__name__ or 'BubblePoint' in type(bp_cl).__name__
+
+        settings.thermo_backend = 'thermosteam'
+        settings.set_thermo(Thermo(chemicals))
+        bp_ts = create_bubble_point(chemicals)
+        assert type(bp_ts).__name__ == 'BubblePoint'
+
+        settings.thermo_backend = 'clapeyron'  # restore
+
+    def test_switch_point_create_dew_point(self):
+        from thermosteam import settings, Chemicals, Thermo
+        from thermosteam.equilibrium import create_dew_point
+
+        chemicals = Chemicals(['Water', 'Ethanol'])
+        chemicals.compile()
+
+        settings.thermo_backend = 'clapeyron'
+        settings.set_thermo(Thermo(chemicals))
+        dp_cl = create_dew_point(chemicals)
+        assert 'Clapeyron' in type(dp_cl).__name__ or 'DewPoint' in type(dp_cl).__name__
+
+        settings.thermo_backend = 'thermosteam'
+        settings.set_thermo(Thermo(chemicals))
+        dp_ts = create_dew_point(chemicals)
+        assert type(dp_ts).__name__ == 'DewPoint'
+
+        settings.thermo_backend = 'clapeyron'  # restore
+
+    def test_switch_point_settings_setter(self):
+        from thermosteam import settings
+        original = settings.thermo_backend
+
+        settings.thermo_backend = 'thermosteam'
+        assert settings.thermo_backend == 'thermosteam'
+
+        settings.thermo_backend = 'clapeyron'
+        assert settings.thermo_backend == 'clapeyron'
+
+        settings.thermo_backend = original  # restore if different
+
+    def test_switch_point_exception_classifiers(self):
+        from thermosteam.equilibrium.clapeyron_backend import _classify_julia_error
+        from thermosteam.exceptions import (
+            ClapeyronConvergenceError,
+            ClapeyronModelError,
+            ClapeyronNumericalError,
+            UnknownClapeyronError,
+        )
+
+        assert isinstance(_classify_julia_error(RuntimeError('convergence')), ClapeyronConvergenceError)
+        assert isinstance(_classify_julia_error(RuntimeError('not supported')), ClapeyronModelError)
+        assert isinstance(_classify_julia_error(RuntimeError('nan')), ClapeyronNumericalError)
+        assert isinstance(_classify_julia_error(RuntimeError('other')), UnknownClapeyronError)
+
+    def test_switch_point_clapeyron_available_returns_bool(self):
+        from thermosteam.equilibrium.clapeyron_backend import clapeyron_available
+        result = clapeyron_available()
+        assert isinstance(result, bool)
+
+    def test_switch_point_init_exports(self):
+        """Verify all factory functions are importable from equilibrium package."""
+        from thermosteam.equilibrium import (
+            create_activity_coefficients,
+            create_fugacity_coefficients,
+            create_poyinting_correction,
+            create_vle,
+            create_lle,
+            create_bubble_point,
+            create_dew_point,
+        )
+        assert callable(create_activity_coefficients)
+        assert callable(create_fugacity_coefficients)
+        assert callable(create_poyinting_correction)
+        assert callable(create_vle)
+        assert callable(create_lle)
+        assert callable(create_bubble_point)
+        assert callable(create_dew_point)
 
 
 # %% Run tests if executed directly
