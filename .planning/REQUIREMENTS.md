@@ -17,8 +17,8 @@
 
 - [ ] **SKILL-01**: API navigation skill — Quick lookup of BioSTEAM classes/methods/parameters with correct usage patterns
 - [ ] **SKILL-02**: Flow construction skill — Generate BioSTEAM process simulation code frameworks from natural language descriptions
-- [ ] **SKILL-03**: Failure diagnosis skill — Analyze thermodynamic calculation failures and provide actionable repair suggestions
-- [ ] **SKILL-04**: Property method recommendation skill — Recommend appropriate EOS/activity coefficient models based on system characteristics
+- [x] **SKILL-03**: Failure diagnosis skill — Analyze thermodynamic calculation failures and provide actionable repair suggestions
+- [x] **SKILL-04**: Property method recommendation skill — Recommend appropriate EOS/activity coefficient models based on system characteristics
 - [ ] **SKILL-05**: Skill packaging & distribution — Standardized skill installation and update mechanism for the .claude/skills/ system
 
 ## v2 Requirements (Deferred)
@@ -49,8 +49,8 @@
 | THERMO-05 | Phase 2 | Completed |
 | SKILL-01 | Phase 3 | Completed |
 | SKILL-02 | Phase 3 | Completed |
-| SKILL-03 | Phase 4 | Pending |
-| SKILL-04 | Phase 4 | Pending |
+| SKILL-03 | Phase 4 | Completed |
+| SKILL-04 | Phase 4 | Completed |
 | SKILL-05 | Phase 5 | Pending |
 
 **Coverage:**

@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-06-10)
 
 **Core value:** A robust, well-integrated Clapeyron.jl thermodynamic backend paired with intelligent skills that make chemical process simulation accessible through natural language
-**Current focus:** Phase 3 — Core Skills (completed)
+**Current focus:** Phase 4 — Advanced Skills (completed); ready for Phase 5 planning
 
 ## Phase Status
 
@@ -14,7 +14,7 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 | 1 | Completed | All tasks T-1–T-7 done |
 | 2 | Completed | T-1~T-6, T-8 done; 49 tests pass |
 | 3 | Completed | T-1~T-8 done; 2 skills + 6 templates + API index |
-| 4 | Not started | — |
+| 4 | Completed | 3fe6f18c; 2 skills + 2 tests; 26 skill assertions pass |
 | 5 | Not started | — |
 
 ## Active Decisions
@@ -52,22 +52,26 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 - [x] Phase 3 planning complete
 - [x] Phase 3 execution complete (commit: 1dd83aa)
 - [ ] Phase 3 shipped
-- [ ] Phase 4 planning
+- [x] Phase 4 planning
+- [x] Phase 4 execution complete
+- [x] Phase 4 tests passing (26 skill assertions, 49 bridge tests)
+- [ ] Phase 4 shipped
+- [ ] Phase 5 planning
 
 ### Known Issues
 
-- biosteam core tests fail on import due to `define_property() got an unexpected keyword argument 'safe'` — pre-existing version mismatch, not related to Phase 2-3 changes
+- biosteam core tests fail on import due to `define_property() got an unexpected keyword argument 'safe'` — pre-existing version mismatch, not related to Phase 2-4 changes
 
 ## Session Continuity
 
-**Last session:** 2026-06-10 — Phase 3 executed: API lookup + flow construction skills (2 skills, 6 templates, API index)
-**Next expected action:** `/gsd-ship` to create PR for Phases 2-3, or `/gsd-plan-phase 4` to start next phase
+**Last session:** 2026-06-10 — Phase 4 executed: thermo failure diagnosis + model recommendation skills (2 skills, 2 verification tests); git recovery completed to fix commit tree corruption
+**Next expected action:** `/gsd-ship` to create PR for Phases 2-4, or `/gsd-plan-phase 5` to start final phase
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
-| Phases completed | 2/5 |
-| Requirements delivered | 5/10 (THERMO-03~05, SKILL-01, SKILL-02) |
-| Test pass rate | 49/50 (98%) — bridge tests |
-| Skills installed | 2 (biosteam-api-lookup, biosteam-flow-construct) |
+| Phases completed | 4/5 |
+| Requirements delivered | 7/10 (THERMO-03~05, SKILL-01~04) |
+| Test pass rate | 49/50 (98%) — bridge tests; 26/26 skill assertions |
+| Skills installed | 4 (biosteam-api-lookup, biosteam-flow-construct, thermo-failure-diagnosis, thermo-model-recommend) |
