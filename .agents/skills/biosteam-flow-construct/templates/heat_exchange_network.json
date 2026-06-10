@@ -1,0 +1,15 @@
+{
+  "name": "heat_exchange_network",
+  "display_name": "Heat Exchange Network",
+  "tags": ["heat", "exchange", "HX", "cooling", "heating", "utility", "temperature", "network"],
+  "description": "Process with heating, cooling, and heat integration using HX utilities",
+  "chemicals": ["Water", "Ethanol"],
+  "units": [
+    {"id": "HX1", "type": "HXutility", "ins": ["cold_feed"], "outs": ["heated"], "params": {"T": 373.15}},
+    {"id": "F1", "type": "Flash", "ins": ["heated"], "outs": ["vapor", "liquid"], "params": {"P": 101325, "T": 373.15}},
+    {"id": "HX2", "type": "HXutility", "ins": ["vapor"], "outs": ["condensed"], "params": {"V": 0}},
+    {"id": "P1", "type": "Pump", "ins": ["liquid"], "outs": ["pressurized"], "params": {"P": 202650}}
+  ],
+  "system_id": "hx_network_sys",
+  "template_code": "import biosteam as bst\nimport thermosteam as tmo\n\nchemicals = tmo.Chemicals(['{{chemicals}}'])\nchemicals.compile()\ntmo.settings.set_thermo(chemicals)\n\n# Feed stream\ncold_feed = bst.Stream('cold_feed', {{feed_composition}}, T={{feed_T}}, P=101325)\n\n# Heat to boiling\nHX1 = bst.HXutility('HX1', ins=cold_feed, T={{heat_T}})\n\n# Flash\nF1 = bst.Flash('F1', ins=HX1-0, outs=['vapor', 'liquid'], P=101325, T={{flash_T}})\n\n# Condense vapor\nHX2 = bst.HXutility('HX2', ins=F1-0, V=0)  # fully condense\n\n# Pump liquid\nP1 = bst.Pump('P1', ins=F1-1, P={{pump_P}})\n\n# System\nsys = bst.System('sys', path=[HX1, F1, HX2, P1])\nsys.simulate()\n"
+}

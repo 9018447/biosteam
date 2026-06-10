@@ -1,0 +1,1133 @@
+{
+  "metadata": {
+    "biosteam_version": "unknown",
+    "thermosteam_version": "0.53.4",
+    "generated": "2026-06-10 18:10:15.011084"
+  },
+  "thermosteam": {
+    "classes": {
+      "Stream": {
+        "module": "thermosteam._stream",
+        "doc": "Create a Stream object that defines material flow rates along with its thermodynamic state. Thermodynamic and transport properties of a stream are available as properties, while",
+        "signature": [
+          {
+            "name": "ID",
+            "default": "''",
+            "annotation": "Optional[str]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "flow",
+            "default": "None",
+            "annotation": "Optional[Sequence[float] | Sequence[tuple[str, float]]]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "phase",
+            "default": "'l'",
+            "annotation": "Optional[str]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "T",
+            "default": "298.15",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": "101325.0",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "units",
+            "default": "None",
+            "annotation": "Optional[str]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "price",
+            "default": "0.0",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "total_flow",
+            "default": "None",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "thermo",
+            "default": "None",
+            "annotation": "Optional[Thermo]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "characterization_factors",
+            "default": "None",
+            "annotation": "Optional[dict[str, float]]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "vlle",
+            "default": "False",
+            "annotation": "Optional[bool]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "chemical_flows",
+            "default": null,
+            "annotation": "float",
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "MultiStream": {
+        "module": "thermosteam._multi_stream",
+        "doc": "Create a MultiStream object that defines material flow rates for multiple phases along with its thermodynamic state. Thermodynamic and transport properties of a stream are available as properties, while thermodynamic",
+        "signature": [
+          {
+            "name": "ID",
+            "default": "''",
+            "annotation": "Optional[str]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "flow",
+            "default": "()",
+            "annotation": "Optional[Sequence]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "T",
+            "default": "298.15",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": "101325.0",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "phases",
+            "default": "None",
+            "annotation": "Optional[Sequence[str]]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "units",
+            "default": "None",
+            "annotation": "Optional[str]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "price",
+            "default": "0",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "total_flow",
+            "default": "None",
+            "annotation": "Optional[float]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "thermo",
+            "default": "None",
+            "annotation": "Optional[Thermo]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "characterization_factors",
+            "default": "None",
+            "annotation": "Optional[Dict[str, float]]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "vlle",
+            "default": "False",
+            "annotation": "Optional[bool]",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "phase_flows",
+            "default": null,
+            "annotation": "Tuple[str, float]",
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "Chemical": {
+        "module": "thermosteam._chemical",
+        "doc": "Creates a Chemical object which contains constant chemical properties, as well as thermodynamic and transport properties as a function of temperature and pressure.",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "Chemicals": {
+        "module": "thermosteam._chemicals",
+        "doc": "Create a Chemicals object that contains Chemical objects as attributes.",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "Thermo": {
+        "module": "thermosteam._thermo",
+        "doc": "Create a custom thermodynamic property package.",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "mixture",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "Gamma",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "Phi",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "PCF",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "cache",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "skip_checks",
+            "default": "False",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "pkg",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "db",
+            "default": "'default'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "clapeyron_model",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "clapeyron_kwargs",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "ThermalCondition": {
+        "module": "thermosteam._thermal_condition",
+        "doc": "Create a ThermalCondition object that contains temperature and pressure values.",
+        "signature": [
+          {
+            "name": "T",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      }
+    },
+    "functions": {},
+    "settings": {
+      "set_thermo": {
+        "doc": "Set the default :class:`~thermosteam.Thermo` object. If `thermo` is not a :class:`~thermosteam.Thermo` object, an attempt is made to convert it to one.",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      }
+    },
+    "equilibrium": {
+      "APISRKActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Abstract class for estimating fugacity coefficients using a generic cubic equation of state when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "APISRKFugacityCoefficients": {
+        "module": "thermosteam.equilibrium.fugacity_coefficients",
+        "doc": "Abstract class for estimating fugacity coefficients using a generic cubic equation of state when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "ActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Abstract class for the estimation of activity coefficients. Non-abstract subclasses should implement the following methods:",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "BubblePoint": {
+        "module": "thermosteam.equilibrium.bubble_point",
+        "doc": "Create a BubblePoint object that returns bubble point values when called with a composition and either a temperture (T) or pressure (P).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "BubblePointValues": {
+        "module": "thermosteam.equilibrium.bubble_point",
+        "doc": "",
+        "signature": [
+          {
+            "name": "T",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "IDs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "z",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "y",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "\u03b1",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "ClapeyronActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Activity coefficients via Clapeyron.jl (NRTL, Wilson, UNIQUAC, UNIFAC, etc.).",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "model_name",
+            "default": "'UNIFAC'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "backend",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "ClapeyronFugacityCoefficients": {
+        "module": "thermosteam.equilibrium.fugacity_coefficients",
+        "doc": "Fugacity coefficients via Clapeyron.jl (PR, SRK, SAFT, etc.).",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "model_name",
+            "default": "'PR'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "backend",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "ClapeyronPoyintingCorrectionFactors": {
+        "module": "thermosteam.equilibrium.poyinting_correction_factors",
+        "doc": "Poynting correction factors via Clapeyron.jl.",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "model_name",
+            "default": "'PR'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "backend",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "DewPoint": {
+        "module": "thermosteam.equilibrium.dew_point",
+        "doc": "Create a DewPoint object that returns dew point values when called with a composition and either a temperture (T) or pressure (P).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "DewPointValues": {
+        "module": "thermosteam.equilibrium.dew_point",
+        "doc": "",
+        "signature": [
+          {
+            "name": "T",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "IDs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "z",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "x",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "DortmundActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Create a DortmundActivityCoefficients that estimates activity coefficients using the Dortmund UNIFAC group contribution method when called with a composition and a temperature (K).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "FugacityCoefficients": {
+        "module": "thermosteam.equilibrium.fugacity_coefficients",
+        "doc": "Abstract class for the estimation of fugacity coefficients. Non-abstract subclasses should implement the following methods:",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "GroupActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Abstract class for the estimation of activity coefficients using group contribution methods.",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "IGActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Abstract class for estimating fugacity coefficients using a generic cubic equation of state when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "IGFugacityCoefficients": {
+        "module": "thermosteam.equilibrium.fugacity_coefficients",
+        "doc": "Abstract class for estimating fugacity coefficients using a generic cubic equation of state when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      },
+      "IdealActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Create an IdealActivityCoefficients object that estimates all activity coefficients to be 1 when called with a composition and a temperature (K).",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "IdealFugacityCoefficients": {
+        "module": "thermosteam.equilibrium.fugacity_coefficients",
+        "doc": "Create an IdealFugacityCoefficients object that estimates all fugacity coefficients to be 1 when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "chemicals",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "LLE": {
+        "module": "thermosteam.equilibrium.lle",
+        "doc": "Create a LLE object that performs liquid-liquid equilibrium when called. The SHGO (simplicial homology global optimization) alogorithm [1]_ is used to find the solution that globally minimizes the gibb's free energy of both phases.",
+        "signature": [
+          {
+            "name": "imol",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "thermal_condition",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "thermo",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "composition_cache_tolerance",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "temperature_cache_tolerance",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "method",
+            "default": "None",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "LLECache": {
+        "module": "thermosteam.equilibrium.lle",
+        "doc": "",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          }
+        ]
+      },
+      "MSRKMIXTranslaActivityCoefficients": {
+        "module": "thermosteam.equilibrium.activity_coefficients",
+        "doc": "Abstract class for estimating fugacity coefficients using a generic cubic equation of state when called with composition, temperature (K), and pressure (Pa).",
+        "signature": [
+          {
+            "name": "args",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_POSITIONAL"
+          },
+          {
+            "name": "kwargs",
+            "default": null,
+            "annotation": null,
+            "kind": "VAR_KEYWORD"
+          }
+        ]
+      }
+    }
+  },
+  "biosteam": {
+    "classes": {
+      "Unit": {
+        "module": "biosteam",
+        "doc": "Base class for unit operations.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": "str",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "System": {
+        "module": "biosteam",
+        "doc": "A system is a flowsheet of connected units.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": "str",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "path",
+            "default": null,
+            "annotation": "tuple",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "recycle",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "TEA": {
+        "module": "biosteam",
+        "doc": "Techno-economic analysis.",
+        "signature": [
+          {
+            "name": "system",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "IRR",
+            "default": "0.1",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "duration",
+            "default": "10",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "depreciation",
+            "default": "MACRS",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "income_tax",
+            "default": "0.21",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      },
+      "Flowsheet": {
+        "module": "biosteam",
+        "doc": "Named collection of units and streams.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": "str",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ]
+      }
+    },
+    "units": {
+      "Mixer": {
+        "module": "biosteam.units",
+        "doc": "Mix multiple inlet streams into one outlet stream.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": "2+",
+        "N_outs": 1
+      },
+      "Flash": {
+        "module": "biosteam.units",
+        "doc": "Vapor-liquid equilibrium flash separation.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": "101325",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "T",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "V",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "Q",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": 2
+      },
+      "Distillation": {
+        "module": "biosteam.units",
+        "doc": "Binary distillation column with shortcut method.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "LHK",
+            "default": null,
+            "annotation": "tuple",
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": "101325",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "Rmin",
+            "default": "2.0",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "y_top",
+            "default": "0.95",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "x_bot",
+            "default": "0.01",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": 2
+      },
+      "Pump": {
+        "module": "biosteam.units",
+        "doc": "Increase pressure of a liquid stream.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "P",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "pump_type",
+            "default": "'Default'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": 1
+      },
+      "HXutility": {
+        "module": "biosteam.units",
+        "doc": "Heat exchanger using a utility agent.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "T",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "V",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "U",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "H",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": 1
+      },
+      "StorageTank": {
+        "module": "biosteam.units",
+        "doc": "Storage vessel with residence time.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "tau",
+            "default": "0.5",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "vessel_type",
+            "default": "'Vertical'",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": 1
+      },
+      "Splitter": {
+        "module": "biosteam.units",
+        "doc": "Split a stream into multiple outlets.",
+        "signature": [
+          {
+            "name": "ID",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "ins",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "outs",
+            "default": null,
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          },
+          {
+            "name": "split",
+            "default": "0.5",
+            "annotation": null,
+            "kind": "POSITIONAL_OR_KEYWORD"
+          }
+        ],
+        "N_ins": 1,
+        "N_outs": "2+"
+      }
+    }
+  }
+}

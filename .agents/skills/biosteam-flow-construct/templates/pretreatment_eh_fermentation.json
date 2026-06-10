@@ -1,0 +1,16 @@
+{
+  "name": "pretreatment_eh_fermentation",
+  "display_name": "Pretreatment + EH + Fermentation",
+  "tags": ["pretreat", "hydrolysis", "enzymatic", "cellulosic", "lignocellulose", "bioethanol", "biomass"],
+  "description": "Lignocellulosic biomass pretreatment, enzymatic hydrolysis, and fermentation",
+  "chemicals": ["Water", "Ethanol", "Glucose", "Xylose", "AceticAcid", "Furfural", "HMF", "Lignin"],
+  "units": [
+    {"id": "P1", "type": "Pump", "ins": ["biomass_slurry"], "outs": ["pressurized"], "params": {"P": 1013250}},
+    {"id": "HX1", "type": "HXutility", "ins": ["pressurized"], "outs": ["heated"], "params": {"T": 433.15}},
+    {"id": "M1", "type": "MixTank", "ins": ["heated", "enzyme"], "outs": ["hydrolysate"], "params": {"tau": 0.5}},
+    {"id": "F1", "type": "Flash", "ins": ["hydrolysate"], "outs": ["flash_vapor", "flash_liquid"], "params": {"P": 101325, "T": 323.15}},
+    {"id": "D1", "type": "Distillation", "ins": ["flash_liquid"], "outs": ["ethanol_product", "stillage"], "params": {"LHK": ["Ethanol", "Water"], "P": 101325}}
+  ],
+  "system_id": "peh_ferm_sys",
+  "template_code": "import biosteam as bst\nimport thermosteam as tmo\n\nchemicals = tmo.Chemicals(['{{chemicals}}'])\nchemicals.compile()\ntmo.settings.set_thermo(chemicals)\n\n# Feed streams\nbiomass = bst.Stream('biomass', {{biomass_composition}}, T=298.15, P=101325)\nenzyme = bst.Stream('enzyme', Water={{enzyme_flow}}, T=298.15)\n\n# Pretreatment\nP1 = bst.Pump('P1', ins=biomass, P={{pretreat_P}})\nHX1 = bst.HXutility('HX1', ins=P1-0, T={{pretreat_T}})\n\n# Enzymatic hydrolysis (modeled as MixTank)\nM1 = bst.MixTank('M1', ins=[HX1-0, enzyme], tau={{eh_tau}})\n\n# Flash to remove inhibitors\nF1 = bst.Flash('F1', ins=M1-0, outs=['flash_vapor', 'flash_liquid'], P=101325, T={{flash_T}})\n\n# Distillation for ethanol recovery\nD1 = bst.Distillation('D1', ins=F1-1, outs=['ethanol_product', 'stillage'],\n                       LHK=['Ethanol', 'Water'], P=101325, y_top={{y_top}}, x_bot={{x_bot}})\n\n# System\nsys = bst.System('sys', path=[P1, HX1, M1, F1, D1])\nsys.simulate()\n"
+}

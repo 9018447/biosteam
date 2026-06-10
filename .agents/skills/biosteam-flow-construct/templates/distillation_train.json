@@ -1,0 +1,14 @@
+{
+  "name": "distillation_train",
+  "display_name": "Distillation Train",
+  "tags": ["distillation", "train", "multi-column", "separation", "purification", "azeotrope", "sequence"],
+  "description": "Multi-column distillation train for separating a multi-component mixture",
+  "chemicals": ["Water", "Ethanol", "Methanol", "Acetone"],
+  "units": [
+    {"id": "D1", "type": "Distillation", "ins": ["feed"], "outs": ["lights", "heavies1"], "params": {"LHK": ["Methanol", "Acetone"], "P": 101325}},
+    {"id": "D2", "type": "Distillation", "ins": ["lights"], "outs": ["methanol", "ethanol_water"], "params": {"LHK": ["Methanol", "Ethanol"], "P": 101325}},
+    {"id": "D3", "type": "Distillation", "ins": ["ethanol_water"], "outs": ["ethanol", "water"], "params": {"LHK": ["Ethanol", "Water"], "P": 101325}}
+  ],
+  "system_id": "dist_train_sys",
+  "template_code": "import biosteam as bst\nimport thermosteam as tmo\n\nchemicals = tmo.Chemicals(['{{chemicals}}'])\nchemicals.compile()\ntmo.settings.set_thermo(chemicals)\n\n# Feed stream\nfeed = bst.Stream('feed', {{feed_composition}}, T={{feed_T}}, P=101325)\n\n# Distillation train\nD1 = bst.Distillation('D1', ins=feed, outs=['lights', 'heavies1'],\n                       LHK=['Methanol', 'Acetone'], P=101325, y_top={{d1_y_top}}, x_bot={{d1_x_bot}})\nD2 = bst.Distillation('D2', ins=D1-0, outs=['methanol', 'ethanol_water'],\n                       LHK=['Methanol', 'Ethanol'], P=101325, y_top={{d2_y_top}}, x_bot={{d2_x_bot}})\nD3 = bst.Distillation('D3', ins=D2-1, outs=['ethanol', 'water'],\n                       LHK=['Ethanol', 'Water'], P=101325, y_top={{d3_y_top}}, x_bot={{d3_x_bot}})\n\n# System\nsys = bst.System('sys', path=[D1, D2, D3])\nsys.simulate()\nsys.diagram()\n"
+}
