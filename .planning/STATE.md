@@ -6,10 +6,10 @@ status: unknown
 last_updated: "2026-06-10T12:03:38.510Z"
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 1
-  percent: 20
+  completed_phases: 5
+  total_plans: 10
+  completed_plans: 10
+  percent: 100
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 | 2 | Completed | T-1~T-6, T-8 done; 49 tests pass |
 | 3 | Completed | T-1~T-8 done; 2 skills + 6 templates + API index |
 | 4 | Completed | 3fe6f18c + feee364a fixes; 2 skills + 2 tests; review/verification PASS |
-| 5 | Not started | — |
+| 5 | Completed | 3 plans executed; 64 skill tests pass; CI workflow + docs updated |
 
 ## Active Decisions
 
@@ -70,7 +70,9 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 - [x] Phase 4 execution complete
 - [x] Phase 4 tests passing (26 skill assertions, 49 bridge tests)
 - [ ] Phase 4 shipped
-- [ ] Phase 5 planning
+- [x] Phase 5 planning complete
+- [x] Phase 5 execution complete
+- [x] Phase 5 tests passing (64 skill tests)
 
 ### Known Issues
 
@@ -85,7 +87,7 @@ See: .planning/PROJECT.md (updated 2026-06-10)
 
 | Metric | Value |
 |--------|-------|
-| Phases completed | 4/5 |
-| Requirements delivered | 7/10 (THERMO-03~05, SKILL-01~04) |
-| Test pass rate | 49/50 (98%) — bridge tests; 26/26 skill assertions |
+| Phases completed | 5/5 |
+| Requirements delivered | 10/10 (THERMO-01~05, SKILL-01~05) |
+| Test pass rate | 64/64 (100%) — skill self-tests; 49/49 bridge tests |
 | Skills installed | 4 (biosteam-api-lookup, biosteam-flow-construct, thermo-failure-diagnosis, thermo-model-recommend) |

@@ -315,6 +315,54 @@ If a calculation fails:
 3. Common fixes: adjust T/P away from critical, switch models, verify component data
 4. For installation issues: `pip install pyclapeyron` or switch to `tmo.settings.thermo_backend = 'thermosteam'`
 
+## Skills Packaging & Distribution
+
+### Zero-Install Discovery
+
+Skills live in `.agents/skills/` and are **auto-discovered** by Claude Code when the BioSTEAM repository is opened. No separate install step is required — skills are part of the repo and travel with every clone.
+
+The suite includes 4 skills:
+
+| Skill | Purpose |
+|-------|---------|
+| `biosteam-api-lookup` | Look up BioSTEAM/thermosteam APIs, classes, and usage patterns |
+| `biosteam-flow-construct` | Generate process simulation code from natural language descriptions |
+| `thermo-failure-diagnosis` | Diagnose thermodynamic calculation failures and suggest fixes |
+| `thermo-model-recommend` | Recommend EOS and activity coefficient models for a given system |
+
+### Refreshing the API Index
+
+The `biosteam-api-lookup` skill uses a static API index (`api_index.json`) generated from the codebase. When BioSTEAM APIs change, regenerate it:
+
+```bash
+python scripts/build_api_index.py
+```
+
+This produces `.agents/skills/biosteam-api-lookup/api_index_v{version}.json` plus an unversioned `api_index.json` copy.
+
+A GitHub Actions workflow (`.github/workflows/refresh-api-index.yml`) automatically opens a PR with a regenerated index when a release is published or when `biosteam/__init__.py` is modified. The workflow never commits directly to `master` — all changes go through PR review.
+
+### Running Skill Self-Tests
+
+Run all skill self-tests with a single command:
+
+```bash
+python scripts/test_skills.py
+```
+
+Options:
+- `--quick` / `-x` — stop on first failure
+- `--quiet` / `-q` — less verbose output
+- `--pattern` / `-k` — filter tests by expression (e.g., `-k structure`)
+
+Tests validate:
+- Skill structure (frontmatter, required sections, no TODOs)
+- Template integrity (valid JSON, required fields)
+- Bridge reachability (ClapeyronBackend can be instantiated)
+- API index freshness (warns if versions drift)
+
+Julia/Clapeyron.jl tests are **skipped** (not failed) if Julia is unavailable.
+
 ## Conventions
 
 Conventions not yet established. Will populate as patterns emerge during development.

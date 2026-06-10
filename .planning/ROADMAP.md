@@ -7,11 +7,11 @@
 
 ## Phases
 
-- [ ] **Phase 1: Bridge Interface & Error Handling** — Unify thermosteam/Clapeyron.jl switch points and replace raw Julia stack traces with actionable messages
-- [ ] **Phase 2: Robustness, Documentation & Test Hardening** — Safeguard extreme conditions, document the backend, and lock in regression coverage
-- [ ] **Phase 3: Core Skills — API Navigation & Flow Construction** — Enable users to look up BioSTEAM APIs and generate process flows from natural language
+- [x] **Phase 1: Bridge Interface & Error Handling** — Unify thermosteam/Clapeyron.jl switch points and replace raw Julia stack traces with actionable messages
+- [x] **Phase 2: Robustness, Documentation & Test Hardening** — Safeguard extreme conditions, document the backend, and lock in regression coverage
+- [x] **Phase 3: Core Skills — API Navigation & Flow Construction** — Enable users to look up BioSTEAM APIs and generate process flows from natural language
 - [x] **Phase 4: Advanced Skills — Diagnosis & Recommendations** — Help users fix thermodynamic failures and choose the right EOS or activity model
-- [ ] **Phase 5: Skills Packaging & Distribution** — Deliver installable, updatable skills for the Claude Code ecosystem
+- [x] **Phase 5: Skills Packaging & Distribution** — Deliver installable, updatable skills for the Claude Code ecosystem
 
 ## Phase Details
 
@@ -72,11 +72,12 @@
 
 ## Current Phase
 
-Phase 4 (completed) — ready for Phase 5 planning
+All 5 phases completed — ready for milestone completion / shipping
 
 ## Phase History
 
 - **Phase 4** completed 2026-06-10 — 2 skills (`thermo-failure-diagnosis`, `thermo-model-recommend`) + 2 verification tests; all 26 skill assertions and 49 bridge tests pass; commit `3fe6f18c`.
+- **Phase 5** completed 2026-06-10 — 3 plans (05-01, 05-02, 05-03); shared test infrastructure + 4 skill self-tests + test wrapper; CI workflow for API index refresh; CLAUDE.md and README.rst updated; 64 skill tests pass.
 
 ## Upcoming Milestones
 
@@ -91,4 +92,4 @@ Phase 4 (completed) — ready for Phase 5 planning
 | 2. Robustness, Documentation & Test Hardening | 1/1 | **Completed** | T-1~T-6, T-8 done; 49 tests passing |
 | 3. Core Skills — API Navigation & Flow Construction | 1/1 | **Completed** | T-1~T-8 done; 2 skills + 6 templates |
 | 4. Advanced Skills — Diagnosis & Recommendations | 1/1 | **Completed** | 3fe6f18c; 2 skills + 2 tests; 26 assertions pass |
-| 5. Skills Packaging & Distribution | 0/3 | Planning complete | — |
+| 5. Skills Packaging & Distribution | 3/3 | **Completed** | 64 skill tests pass; CI workflow + docs |

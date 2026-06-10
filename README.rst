@@ -91,6 +91,22 @@ For guidelines on how to contribute, visit:
     https://biosteam.readthedocs.io/en/latest/contributing/index.html
 
 
+Claude Code Skills
+------------------
+
+This repository includes `Claude Code <https://claude.ai/code>`_ skills that provide AI-assisted guidance for BioSTEAM process simulation development.
+
+Available skills:
+
+* ``biosteam-api-lookup`` — Look up BioSTEAM APIs, classes, and usage patterns
+* ``biosteam-flow-construct`` — Generate process simulation code from natural language
+* ``thermo-failure-diagnosis`` — Diagnose thermodynamic calculation failures
+* ``thermo-model-recommend`` — Recommend EOS and activity coefficient models
+
+Skills are automatically discovered when you open this repository in Claude Code. No installation step is required.
+
+Run ``python scripts/test_skills.py`` to validate all skills. After upgrading BioSTEAM, run ``python scripts/build_api_index.py`` to refresh the API index.
+
 License information
 -------------------
 
